@@ -28,6 +28,7 @@
 
 import { revealInRow } from "./chip-scroll";
 import { openingClock } from "./opening";
+import { createStableHeight, createViewportProbe, isCoarsePointer } from "./stable-viewport";
 import { stageModeFor } from "./stage"; // V5.4
 import { HERO_BLEED } from "@/lib/home/v4/images"; // V5.4: path only
 
@@ -230,6 +231,8 @@ export function startV4Engine(root: HTMLElement, options: V4EngineOptions = {}):
 
   const mql = window.matchMedia("(prefers-reduced-motion: reduce)");
   let reduced = mql.matches;
+  const stable = createStableHeight(); // V1.2
+  const probe = isCoarsePointer() ? createViewportProbe(root) : null; // V1.2: phones and tablets only
   let mode: V4Mode = "d";
   let W: number = STAGE.d.w;
   let H: number = STAGE.d.h;
@@ -388,7 +391,7 @@ export function startV4Engine(root: HTMLElement, options: V4EngineOptions = {}):
     } else if (reduced) {
       const R = P.rest[Math.round(t)]!,
         c = ctr(R);
-      placeN(c.x, c.y, R.s, 0, 0, atRest ? 1 : clamp(Math.abs(qq - 0.5) * 2.4));
+      placeN(c.x, c.y, R.s, 0, 0); // V1.2: steady — it moves with the scene switch instead of fading with the scroll
     } else if (atRest) {
       /* Behaviour 3: rest — perfectly still */
       const R = P.rest[Math.round(t)]!,
@@ -404,6 +407,8 @@ export function startV4Engine(root: HTMLElement, options: V4EngineOptions = {}):
       const covered = t >= j + 1 && j < LAST; // fully hidden under the next scene
       const pr = j === 0 ? 1 : t >= j ? 1 : t <= j - 1 ? 0 : t - (j - 1);
       let visible = !(pr <= 0 || covered);
+      // V1.2: with reduced motion the outgoing scene leaves at the same half-way point the next one arrives
+      if (reduced && j < LAST && t >= j + 0.5) visible = false;
       let mask = "",
         radius = "",
         opacity = "",
@@ -411,7 +416,8 @@ export function startV4Engine(root: HTMLElement, options: V4EngineOptions = {}):
         flt = "none";
       if (j > 0 && pr > 0 && pr < 1) {
         if (reduced) {
-          opacity = String(win(pr, 0.3, 0.7));
+          // V1.2: one scene at a time — the next scene replaces this one at the half-way point (no see-through mix)
+          if (pr < 0.5) visible = false;
         } else if (TR[j] === "wipe") {
           const e = EIN(win(pr, 0.06, 0.86));
           const o = rotTip(guideN(mode, j - 1, pr));
@@ -463,7 +469,7 @@ export function startV4Engine(root: HTMLElement, options: V4EngineOptions = {}):
         const p = t >= it.sec ? 1 : t <= it.sec - 1 ? 0 : win(t - (it.sec - 1), st + it.i * 0.06, st + 0.42 + it.i * 0.04);
         const e = EOUT(p);
         if (reduced) {
-          o = Math.round(t) >= it.sec ? 1 : t > it.sec - 1 ? win(t - (it.sec - 1), 0.3, 0.7) : 0;
+          o = t >= it.sec - 0.5 ? 1 : 0; // V1.2: with its scene, never half-faded
           ty = 0;
         } else {
           o = it.lines.length ? 1 : e;
@@ -511,7 +517,17 @@ export function startV4Engine(root: HTMLElement, options: V4EngineOptions = {}):
 
   function layout() {
     const vw = doc.clientWidth || window.innerWidth;
-    const sh = sticky.clientHeight || window.innerHeight;
+    let sh = sticky.clientHeight || window.innerHeight;
+    if (probe) {
+      // V1.2: phones size the story from a height that ignores the browser's bars (see ./stable-viewport)
+      sh = stable.read(vw, probe.measure());
+      const px = `${sh}px`;
+      if (sticky.style.height !== px) {
+        sticky.style.height = px;
+        // the other homepage controllers measure the sticky element on resize: tell them it changed
+        requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
+      }
+    }
     if (vw === lastLayoutW && sh === lastLayoutH) return;
     lastLayoutW = vw;
     lastLayoutH = sh;
@@ -713,6 +729,7 @@ export function startV4Engine(root: HTMLElement, options: V4EngineOptions = {}):
     window.removeEventListener("scroll", onScroll);
     window.removeEventListener("resize", onResize);
     mql.removeEventListener("change", onMotion);
+    probe?.remove(); // V1.2
     root.removeEventListener("keydown", onTabKey);
     root.removeEventListener("focusin", onFocusIn);
     for (const [b, h] of swHandlers) b.removeEventListener("click", h);

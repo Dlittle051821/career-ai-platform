@@ -476,6 +476,12 @@ export function startChapters(root: HTMLElement, options: V54ChapterOptions): V5
     const s = units();
     if (!inStory(s)) return;
     const k = chapterAt(s);
+    if (!Number.isNaN(gestureFrom) && mql.matches) {
+      // V1.2: with reduced motion a finger scroll is left exactly where the finger put it. The scenes switch
+      // whole at the half-way point, so there is nothing to tidy up and nothing jumps after the finger lifts.
+      gestureFrom = NaN;
+      return setCurrent(k ?? chapterToward(s, lastDir || 1));
+    }
     if (!Number.isNaN(gestureFrom)) {
       // a released touch swipe is judged by how far the swipe itself moved: enough → the next chapter in that
       // direction (completed); too little → back to the chapter it started from
@@ -578,7 +584,12 @@ export function startChapters(root: HTMLElement, options: V54ChapterOptions): V5
   const onResize = () => {
     cancelAnimationFrame(resizeRaf);
     resizeRaf = requestAnimationFrame(() => {
+      const before = vh,
+        beforeTop = top;
       layout();
+      // V1.2: a resize that leaves the story's own geometry untouched (a phone browser showing or hiding its
+      // bars) must not move the scroll position
+      if (vh === before && Math.abs(top - beforeTop) < 1) return;
       if (!moving && inStory(units())) jump(V54_SPANS[current]!.rest);
     });
   };
