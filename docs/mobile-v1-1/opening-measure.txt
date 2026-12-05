@@ -1,0 +1,12 @@
+3002 390 844 1 {'firstSample': 319, 'nStartsForming': 1491, 'nDrawn': 2880, 'nAtRest': 4718, 'eyebrowStarts': 4123, 'ctaStarts': 4386, 'ctaDone': 4878, 'stateLeavesIntro': 3708}
+3002 390 844 1 {'firstSample': 238, 'nStartsForming': 1225, 'nDrawn': 2771, 'nAtRest': 4622, 'eyebrowStarts': 3954, 'ctaStarts': 4284, 'ctaDone': 4803, 'stateLeavesIntro': 3635}
+3002 390 844 1 {'firstSample': 251, 'nStartsForming': 1223, 'nDrawn': 2796, 'nAtRest': 4654, 'eyebrowStarts': 4026, 'ctaStarts': 4297, 'ctaDone': 4822, 'stateLeavesIntro': 3687}
+3000 390 844 1 {'firstSample': 336, 'nStartsForming': 818, 'nDrawn': 1371, 'nAtRest': 1809, 'eyebrowStarts': 1205, 'ctaStarts': 1371, 'ctaDone': 1520, 'stateLeavesIntro': 1712}
+3000 390 844 1 {'firstSample': 296, 'nStartsForming': 695, 'nDrawn': 1305, 'nAtRest': 1777, 'eyebrowStarts': 1133, 'ctaStarts': 1267, 'ctaDone': 1469, 'stateLeavesIntro': 1639}
+3000 390 844 1 {'firstSample': 266, 'nStartsForming': 651, 'nDrawn': 1313, 'nAtRest': 1726, 'eyebrowStarts': 1070, 'ctaStarts': 1232, 'ctaDone': 1405, 'stateLeavesIntro': 1583}
+3002 1440 900 0 {'firstSample': 266, 'nStartsForming': 1393, 'nDrawn': 2897, 'nAtRest': 4767, 'eyebrowStarts': 4142, 'ctaStarts': 4453, 'ctaDone': 4866, 'stateLeavesIntro': 3710}
+3002 1440 900 0 {'firstSample': 243, 'nStartsForming': 1299, 'nDrawn': 2768, 'nAtRest': 4727, 'eyebrowStarts': 4064, 'ctaStarts': 4369, 'ctaDone': 4795, 'stateLeavesIntro': 3678}
+3002 1440 900 0 {'firstSample': 329, 'nStartsForming': 1365, 'nDrawn': 2894, 'nAtRest': 4783, 'eyebrowStarts': 4179, 'ctaStarts': 4481, 'ctaDone': 4979, 'stateLeavesIntro': 3813}
+3000 1440 900 0 {'firstSample': 227, 'nStartsForming': 817, 'nDrawn': 1425, 'nAtRest': 1823, 'eyebrowStarts': 1327, 'ctaStarts': 1425, 'ctaDone': 1553, 'stateLeavesIntro': 1696}
+3000 1440 900 0 {'firstSample': 274, 'nStartsForming': 916, 'nDrawn': 1360, 'nAtRest': 1831, 'eyebrowStarts': 1289, 'ctaStarts': 1289, 'ctaDone': 1458, 'stateLeavesIntro': 1679}
+3000 1440 900 0 {'firstSample': 288, 'nStartsForming': 896, 'nDrawn': 1337, 'nAtRest': 1781, 'eyebrowStarts': 1270, 'ctaStarts': 1270, 'ctaDone': 1543, 'stateLeavesIntro': 1684}

@@ -20,3 +20,12 @@
 @media (max-width: 699.98px), (max-aspect-ratio: 86/100) {
   .nw4.nw54[data-v54-state="intro"] .ci-host .ci-panel{visibility:hidden}
 }
+
+/* ── Mobile V1.1 — "Study in Europe" country row ─────────────────────────────
+   Cause of the defect: the row is 370px wide with six non-shrinking chips
+   (≈547px) and `overflow:hidden`, so Sweden and Denmark were clipped with no
+   way to reach them. The row is now a native horizontal scroller that runs to
+   the right edge of the screen, with the fifth chip left partly in view. */
+.nw4.nw54 .m .a-chips .dchips{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-right:20px;scroll-padding:0 28px}
+.nw4.nw54 .m .a-chips .dchips::-webkit-scrollbar{display:none}
+.nw4.nw54 .m .a-chips .dchips button{padding:0 11px}

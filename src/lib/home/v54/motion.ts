@@ -19,6 +19,7 @@
  * position — no Math.random, no per-frame randomness — so a refresh, a
  * reverse scroll and a QA capture all land on exactly the same frame.
  */
+import { openingClock } from "./opening";
 import { stageModeFor } from "./stage";
 import {
   EIO,
@@ -502,7 +503,7 @@ export function startThoughtMotion(root: HTMLElement, options: { capture?: boole
     if (!running || frozen) return;
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
-    ms = now - start + clockOffset;
+    ms = (skip ? now - start : openingClock(now - start)) + clockOffset;
     const engineIntroMs = skip ? Infinity : now - start;
     const target = engineIntroMs < INTRO.holdScroll ? 0 : scrollUnits();
     sS = reduced ? target : sS + (target - sS) * Math.min(1, dt * 6);

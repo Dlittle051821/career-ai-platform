@@ -84,7 +84,7 @@ export function NextwiseV54Hero() {
           {V54_COPY.columns.abroad}
         </div>
 
-        <p className="a v54-eyebrow" data-sec="0" data-intro="3500">
+        <p className="a v54-eyebrow" data-sec="0" data-intro="1850">
           <i aria-hidden="true" />
           {V54_COPY.eyebrow}
         </p>
@@ -102,10 +102,10 @@ export function NextwiseV54Hero() {
             </span>
           </span>
         </h1>
-        <p className="a v54-sub" data-sec="0" data-intro="3600">
+        <p className="a v54-sub" data-sec="0" data-intro="1950">
           {V54_COPY.support}
         </p>
-        <div className="a v54-cta" data-sec="0" data-intro="3800">
+        <div className="a v54-cta" data-sec="0" data-intro="2150">
           <V54PrimaryCta label={V54_COPY.primary} />
           <button type="button" className="v54-btn v54-btn-ghost" data-v54-tour="" aria-describedby="v54-tour-hint">
             <span className="v54-play" aria-hidden="true" />

@@ -26,6 +26,8 @@
  * calls startV4Engine() once; cleanup restores every global it touched.
  */
 
+import { revealInRow } from "./chip-scroll";
+import { openingClock } from "./opening";
 import { stageModeFor } from "./stage"; // V5.4
 import { HERO_BLEED } from "@/lib/home/v4/images"; // V5.4: path only
 
@@ -74,15 +76,20 @@ export const NPOS: Record<V4Mode, { form: V4NPos; rest: readonly V4NPos[] }> = {
 };
 
 /** Intro timeline (ms). */
+/* NW Mobile V1.1: the portrait, headline, copy and header now begin while the N is still forming
+ * (they used to wait for it), and the N glides to its place as soon as it is complete. The clock that
+ * runs this timeline is openingClock() in ./opening — see there for the real-time durations. */
 export const INTRO = {
   draw: [650, 2350],
   ident: [1900, 2700],
-  glide: [3000, 4150],
+  glide: [2350, 3500],
   sheen: [2150, 3050],
-  photo: [3150, 4700],
-  photoScale: [3150, 6200],
-  nav: [3500, 4400],
-  holdScroll: 4200,
+  photo: [1500, 3050],
+  photoScale: [1500, 4550],
+  nav: [1850, 2750],
+  /** hero headline lines: start, end, per-line stagger */
+  headline: [1600, 2650, 140],
+  holdScroll: 3500,
   fastForwardUntil: 5200,
   done: 6400,
 } as const;
@@ -272,6 +279,8 @@ export function startV4Engine(root: HTMLElement, options: V4EngineOptions = {}):
     s.prev = s.cur;
     s.cur = k;
     s.p = reduced ? 1 : 0;
+    // V1.1: a tab chosen in a scrollable row (the phone country chips) is brought into view
+    for (const b of swButtons[g]) if (b.dataset.key === k && b.offsetParent !== null) revealInRow(b, !reduced);
     wake();
   }
 
@@ -358,7 +367,7 @@ export function startV4Engine(root: HTMLElement, options: V4EngineOptions = {}):
       bleedPhoto.style.filter = heroPhotoInner.style.filter;
     }
     heroLines.forEach((l, i) => {
-      const p = reduced ? 1 : EOUT(win(im, 3250 + i * 140, 4300 + i * 140));
+      const p = reduced ? 1 : EOUT(win(im, INTRO.headline[0] + i * INTRO.headline[2], INTRO.headline[1] + i * INTRO.headline[2]));
       l.style.transform = `translateY(${(1 - p) * 125}%)`;
       l.style.opacity = p > 0.001 ? "1" : "0";
     });
@@ -557,7 +566,7 @@ export function startV4Engine(root: HTMLElement, options: V4EngineOptions = {}):
     let animating = false;
     if (!introDone) {
       animating = true;
-      introMs = now - introStart;
+      introMs = openingClock(now - introStart);
       // scrolling early fast-forwards the intro — it never blocks
       if (scrollUnits() > 4 / vh && introMs < INTRO.fastForwardUntil) introStart -= dt * 1000 * 3;
       if (introMs > INTRO.done) {
