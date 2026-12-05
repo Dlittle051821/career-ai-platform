@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { publicPageMetadata } from "@/config/seo";
 import { NextwiseV54Home } from "@/components/sections/home/v54/NextwiseV54Home";
 import { QuickExplore } from "@/components/sections/home/QuickExplore";
+// Mobile Experience V1: portrait-stage-only fixes, kept in their own file so the approved v54.css stays byte-identical.
+import "@/components/sections/home/v54/mobile-v1.css";
 
 // V5.4 HOMEPAGE — the approved V5.4 landing page: the original N reveal and
 // N-led scroll story (one gesture → one complete chapter), the organic

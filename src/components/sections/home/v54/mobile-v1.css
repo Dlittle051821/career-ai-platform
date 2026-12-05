@@ -1,0 +1,22 @@
+/* ==========================================================================
+   NEXTWISE MOBILE EXPERIENCE V1 — portrait stage only.
+   Every rule below is under `.m` (the portrait composition's own class), so the desktop stage (`.d`) cannot
+   be affected by it.
+   ========================================================================== */
+/* Study Abroad: the country summary card's content was 4–22 px wider than the card (its single grid track took
+   the content's minimum width), so the "Orientation summary" tag and the right edge of every answer ran off
+   the white card onto the photograph. The track now takes the card's width and long text wraps inside it. */
+.nw4.nw54 .m .a-panel .dcard{grid-template-columns:minmax(0,1fr)}
+.nw4.nw54 .m .a-panel .dcard .panel{min-width:0}
+.nw4.nw54 .m .a-panel .dcard .panel>div:first-child{flex-wrap:wrap;gap:4px 10px}
+.nw4.nw54 .m .dcard .dk{grid-template-columns:92px minmax(0,1fr)}
+.nw4.nw54 .m .dcard .dk dd{min-width:0;overflow-wrap:break-word}
+
+/* First paint, phones and portrait tablets only (the same media condition the header uses for its phone layout).
+   Before the homepage script starts, the stage is hidden, but the active Career Intelligence panel sets its own
+   `visibility: visible` and showed through: a fragment of the "Robotics & Autonomous Systems Engineer" card
+   flashed on the blank page for the first frames, ahead of the N. While the opening is playing that panel is
+   never part of the picture, so it stays hidden until the opening has finished. */
+@media (max-width: 699.98px), (max-aspect-ratio: 86/100) {
+  .nw4.nw54[data-v54-state="intro"] .ci-host .ci-panel{visibility:hidden}
+}

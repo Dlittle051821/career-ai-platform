@@ -52,6 +52,16 @@ export const V54_SCROLL = {
   commitUnits: 0.12,
   /** scroll must be idle this long before a free scroll (touch, scrollbar, find-in-page) is settled */
   settleMs: 160,
+  /**
+   * Mobile Experience V1 — touch hand-off. When a finger lifts after a committed swipe, the transition is
+   * carried on at once, starting at the speed the finger was moving (no pause, no restart from standstill).
+   * The page's speed under the finger is read over the last `touchVelocityWindowMs`; a quick flick counts as far as it would
+   * have coasted in `touchProjectMs`. `touchMaxLead` caps the opening slope of the hand-off curve so the
+   * position always moves forward (a cubic Hermite stays monotonic up to 3).
+   */
+  touchVelocityWindowMs: 100,
+  touchProjectMs: 140,
+  touchMaxLead: 2.4,
 } as const;
 
 export type V54Span = { lo: number; hi: number; rest: number };
@@ -139,6 +149,47 @@ export function planChapter(s: number, to: number): V54Plan {
 }
 
 export const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+/**
+ * Mobile Experience V1 — the touch hand-off curve: progress 0 → 1 that STARTS at slope `lead` (the finger's
+ * speed, as a fraction of the average speed of the move) and arrives at rest. lead = 0 is a plain smoothstep;
+ * the larger the lead, the more the move simply continues the swipe and then eases out. Monotonic for
+ * 0 ≤ lead ≤ 3, so the story never runs backwards.
+ */
+export function easeFromVelocity(t: number, lead: number): number {
+  const m = clamp(lead, 0, 3);
+  const t2 = t * t,
+    t3 = t2 * t;
+  return (t3 - 2 * t2 + t) * m + (-2 * t3 + 3 * t2);
+}
+
+/**
+ * How fast the page was moving under the finger when it lifted, in px/ms (positive = down the story), from the
+ * page's own recent scroll positions. Read from scroll positions on purpose: the controller never listens to
+ * finger movement, so native touch scrolling is left entirely to the browser.
+ */
+export function releaseVelocity(samples: readonly { t: number; y: number }[], now: number, windowMs: number = V54_SCROLL.touchVelocityWindowMs): number {
+  const recent = samples.filter((p) => now - p.t <= windowMs);
+  if (recent.length < 2) return 0;
+  const a = recent[0]!,
+    b = recent[recent.length - 1]!;
+  const dt = b.t - a.t;
+  if (dt < 8) return 0;
+  return (b.y - a.y) / dt;
+}
+
+/**
+ * What a lifted finger asks for. `moved` is how far the swipe carried the story (viewport heights, signed),
+ * `velocity` the finger's release speed in viewport heights per ms. Returns the direction to complete, or 0
+ * when the swipe was too small to mean "next" (the existing idle-settle then returns it to its chapter).
+ */
+export function touchIntent(moved: number, velocity: number): -1 | 0 | 1 {
+  const projected = moved + velocity * V54_SCROLL.touchProjectMs;
+  // a flick must agree with the direction the story actually moved; a reversed flick is not a commit
+  if (moved !== 0 && Math.sign(projected) !== Math.sign(moved)) return 0;
+  if (Math.abs(projected) < V54_SCROLL.commitUnits) return 0;
+  return projected > 0 ? 1 : -1;
+}
 
 /**
  * Turns a stream of wheel events into navigation intents. A mouse wheel spun
@@ -305,7 +356,12 @@ export function startChapters(root: HTMLElement, options: V54ChapterOptions): V5
     }
   }
 
-  function goTo(k: number, how: "smooth" | "instant" = "smooth"): Promise<void> {
+  /**
+   * `fromVelocity` (viewport heights per ms, signed) is given only by a lifted finger: the move then starts
+   * at that speed (easeFromVelocity). Every other caller — wheel, keys, links, the tour, scrollbar — leaves
+   * it out and gets exactly the approved ease-in-out.
+   */
+  function goTo(k: number, how: "smooth" | "instant" = "smooth", fromVelocity?: number): Promise<void> {
     const to = clamp(Math.round(k), 0, LAST);
     cancelAnimationFrame(raf);
     resolveMove?.();
@@ -319,12 +375,17 @@ export function startChapters(root: HTMLElement, options: V54ChapterOptions): V5
     root.dataset.v54Moving = V54_CHAPTERS[to]!.id;
     jump(plan.start);
     const t0 = performance.now();
+    const span = plan.end - plan.start;
+    // slope of the hand-off curve at t = 0: the finger's speed relative to the move's average speed, in the
+    // direction of travel only (a finger moving the other way starts the move from rest)
+    const lead =
+      fromVelocity === undefined || span === 0 ? null : clamp((fromVelocity * plan.durationMs) / span, 0, V54_SCROLL.touchMaxLead);
     return new Promise<void>((resolve) => {
       resolveMove = resolve;
       const frame = (now: number) => {
         if (!moving) return;
         const p = Math.min(1, (now - t0) / plan.durationMs);
-        jump(plan.start + (plan.end - plan.start) * easeInOutCubic(p));
+        jump(plan.start + span * (lead === null ? easeInOutCubic(p) : easeFromVelocity(p, lead)));
         if (p < 1) raf = requestAnimationFrame(frame);
         else finish(to, plan.rest);
       };
@@ -440,8 +501,14 @@ export function startChapters(root: HTMLElement, options: V54ChapterOptions): V5
     window.clearTimeout(settleTimer);
     settleTimer = window.setTimeout(settle, V54_SCROLL.settleMs);
   };
+  // Mobile Experience V1 — the page's recent scroll positions while a finger is down, to read its speed at release
+  let touchSamples: { t: number; y: number }[] = [];
   const onScroll = () => {
     const y = window.scrollY;
+    if (touching) {
+      touchSamples.push({ t: performance.now(), y });
+      if (touchSamples.length > 12) touchSamples.shift();
+    }
     if (moving || Math.abs(y - ownY) <= 1) {
       lastY = y;
       return;
@@ -452,6 +519,7 @@ export function startChapters(root: HTMLElement, options: V54ChapterOptions): V5
   };
   const onTouchStart = () => {
     touching = true;
+    touchSamples = [{ t: performance.now(), y: window.scrollY }];
     gestureFrom = units();
     if (moving) {
       // the visitor takes over: stop the timed playback where it is
@@ -463,8 +531,34 @@ export function startChapters(root: HTMLElement, options: V54ChapterOptions): V5
       pending = 0;
     }
   };
-  const onTouchEnd = () => {
+  const onTouchEnd = (e: TouchEvent) => {
     touching = false;
+    if (e.touches.length > 0) return; // another finger is still down
+    const samples = [...touchSamples, { t: performance.now(), y: window.scrollY }];
+    touchSamples = [];
+    // Mobile Experience V1 — hand-off. A committed swipe is completed NOW, from where the finger left the
+    // story and at the speed it was moving, instead of waiting for the scroll to go idle and restarting from
+    // rest. Everything else keeps the existing idle-settle: a swipe too small to commit, a swipe that ends
+    // outside the story, the last chapter's hand-over to the page below, a focused form field, and reduced
+    // motion (which changes chapter instantly, as before).
+    const s = units();
+    if (!Number.isNaN(gestureFrom) && !moving && !pointerDown && !mql.matches && !editing() && inStory(s)) {
+      const moved = s - gestureFrom;
+      const velocity = releaseVelocity(samples, performance.now()) / Math.max(1, window.innerHeight);
+      const dir = touchIntent(moved, velocity);
+      const k = chapterAt(s);
+      const leavingStory = dir > 0 && current === LAST && (k === null || k === LAST);
+      if (dir !== 0 && !leavingStory) {
+        const to = k === null ? chapterToward(s, dir) : k === current ? clamp(current + dir, 0, LAST) : k;
+        if (to !== current || k === null) {
+          gestureFrom = NaN;
+          window.clearTimeout(settleTimer);
+          settleTimer = 0;
+          void goTo(to, "smooth", velocity);
+          return;
+        }
+      }
+    }
     schedule();
   };
   const onPointerDown = (e: PointerEvent) => {
