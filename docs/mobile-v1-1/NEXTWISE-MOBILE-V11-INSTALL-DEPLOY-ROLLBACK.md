@@ -1,26 +1,24 @@
-# V1.1 — install, deployment plan, rollback
+# V1.1 release — install, deploy, rollback
 
-**Status: not deployed. Nothing pushed. Waiting for "APPROVED — DEPLOY NEXTWISE MOBILE V1.1".**
+- Production baseline: `f8c362cfd76ec0fc6f2f0aacea206929872fb28d` (`feature/pricing-v31-production-ready`).
+- Release branch: `release/nextwise-mobile-v11-approved` (three commits on the baseline; SHA in the package manifest).
+- No database migration, no environment variable, no dependency change. Payment, pricing, entitlements, Supabase,
+  authentication and university code are not touched.
 
-- Baseline: production `f8c362cfd76ec0fc6f2f0aacea206929872fb28d` (`feature/pricing-v31-production-ready`).
-- Mobile V1 commit: `fa92971d3f0692b8b3ca4bfd1770d2d8a08b7dfa` (local, in `0001-…patch`).
-- V1.1 commit: see `MANIFEST.txt` (in `0002-…patch`). Branch: `feature/mobile-experience-v1-1-logo-refinement`.
-
-**Install**
+**Install (Windows PowerShell 5.1)** — from the unzipped package folder:
 ```
-git fetch origin
-git checkout -b feature/mobile-experience-v1-1-logo-refinement f8c362cfd76ec0fc6f2f0aacea206929872fb28d
-git am 0001-*.patch 0002-*.patch
-npm ci && npm run build && npx vitest run
-git push -u origin feature/mobile-experience-v1-1-logo-refinement   # creates a Vercel Preview only
+powershell -ExecutionPolicy Bypass -File .\Install-Nextwise-Mobile-V11.ps1
 ```
-No database migration, no environment variable, no dependency change. Payment, pricing, entitlements, Supabase,
-authentication and university code are not touched.
+Creates the worktree `C:\carrier.ai-mobile-v11-release` on the release branch from the bundled Git history, after
+verifying checksums, the repository, the baseline and every changed file. It does not push. Add `-Push` to push
+the release branch (never forced).
 
-**Deployment plan (after approval)**
-1. Review the Preview on a real iPhone and Android phone: opening, country swipe, closing N.
-2. Owner re-locks the seven guard baselines listed in the test report.
-3. Merge to the production branch by the normal route (no force-push); confirm favicon and home-screen icon update.
+**Deploy**
+1. `-Push` creates a Vercel Preview for the branch. Check it on a real phone.
+2. Staged production build of the exact commit, without domains: `vercel deploy --prod --skip-domain` from the worktree.
+3. Smoke-check the staged URL, then `vercel promote <staged-url>`.
+4. Confirm both domains serve the release commit.
+Do not change the Vercel production branch setting and do not push to the production branch.
 
-**Rollback.** Redeploy the previous production deployment in Vercel (instant), or `git revert` the V1.1 commit
-(and the Mobile V1 commit if wanted). No data to restore. Browsers may cache the old or new favicon for a while.
+**Rollback.** `vercel promote dpl_49d9wDoiLoG7UdrxSYxfCJJHCUMd` (the current production deployment), or Instant
+Rollback in the Vercel dashboard. No data to restore. Browsers may cache the favicon for a while.

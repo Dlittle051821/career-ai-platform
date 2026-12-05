@@ -1,22 +1,31 @@
-# V1.1 — desktop regression
+# V1.1 release — desktop lock
 
-Chapter rest screenshots at 1440×900, Mobile V1 build vs V1.1 build, with a second V1 run as the noise baseline
-(pixels differing by more than 24/255 on any channel).
+Production `f8c362c` build vs release build, same machine, headless Chromium, reduced motion (so every frame is
+deterministic), PNG screenshots, threshold 8/255 on any channel. 1280×800, 1440×900, 1920×1080.
 
-| Chapter | V1 vs V1.1 | Where | V1 vs V1 re-run |
+**Protected routes, full page (header to footer): 27 of 27 identical, 0 pixels differ.**
+`/pricing`, `/universities`, `/careers`, `/career`, `/study-europe`, `/tools`, `/login`, `/student` (signed-out
+state), `/book-counselling` at all three widths.
+
+**Homepage: the only differing region is the N.**
+
+| State | 1280 | 1440 | 1920 |
 |---|---|---|---|
-| Hero | 7.85 % | drifting question cards + N | 0.08 % |
-| Pathways | 0.04 % | N | 0.02 % |
-| Career | 0.05 % | N | 0.00 % |
-| Study abroad | 0.05 % | N (54×45 px box) | 0.00 % |
-| Studio | 0.06 % | N | 0.00 % |
-| Trust | 0.04 % | N | 0.00 % |
-| Conversion | 0.21 % | closing N (125×99 px box) | 0.00 % |
+| Hero | N box only (108×86 px) | N box only (122×97) | N box only (147×117) |
+| Journey (pathways) | 55 px of animated-scene noise | 2 px | 34 px |
+| Career Intelligence | N box only (46×36) | N box only (53×42) | N box only (63×50) |
+| Study abroad | N box only | N box only | N box only |
+| Student Studio | N box only | N box only | N box only |
+| Trust | N box only | N box only | N box only |
+| Closing N | N box only (108×86) | N box only (122×97) | N box only (147×117) |
+| Free tools / footer | identical | identical | identical (closing N still in view in one frame) |
 
-Hero: the question cards drift continuously; because the opening is about 2.9 s shorter, a screenshot taken at the
-same wall-clock time catches them further along their paths. Layout, copy and positions of fixed elements are
-unchanged. Chapters 1–6: the only differing region is the N.
+Journey scene: it has a continuously animated illustration; production compared with itself differs by 326–859
+pixels there, more than production vs release.
 
-Intended desktop changes: the new N everywhere it animates, and the shortened opening (the opening code is shared
-between phone and desktop; the brief asked for the faster opening and listed a desktop N video, so it was not
-forked — say if desktop should keep the long opening). Not compared: 1280 and 1920 widths, other routes.
+**Isolation check.** Production code with only the icon files swapped vs the release: 0 pixels differ on every
+homepage state except the same Journey noise. So with motion reduced, the release's only desktop pixel change is
+the N artwork.
+
+**Expected difference with motion on:** the opening is shorter on desktop too (shared code; listed in the release
+brief as an expected difference). Raw comparison files and before/after screenshots are in the package.
