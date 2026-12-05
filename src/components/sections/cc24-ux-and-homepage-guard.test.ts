@@ -39,6 +39,14 @@ import baseline from "./cc24-v54-baseline-hashes.json";
  * src/lib/brand/master-logo.ts (Master Logo v2.0, the owner-supplied pink-tinted
  * artwork; the v1 files stay pinned and in place). The hero, the N and its
  * artwork, the engine, v54.css and the Two Pathways scene are unchanged.
+ *
+ * NW Mobile V1 and V1.1 (founder-approved 5 Dec 2026) re-pin six files, nothing else:
+ * src/lib/home/v54/v54-ux.test.ts (its engine-fork check now lists the five V1.1 edits),
+ * src/app/(site)/page.tsx (imports mobile-v1.css), src/lib/home/v54/chapters.ts (touch
+ * hand-off keeps the finger's velocity), and for V1.1 engine.ts, motion.ts and
+ * NextwiseV54Hero.tsx (the opening runs on the shorter clock in opening.ts with the hero
+ * arriving while the N forms; a chosen country chip scrolls into view). v54.css, the scenes,
+ * the copy and every other pin are unchanged (docs/mobile-v1-1/).
  */
 
 const ROOT = path.resolve(import.meta.dirname, "../../..");

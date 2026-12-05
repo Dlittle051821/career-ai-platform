@@ -77,8 +77,10 @@ describe("V5.6.3 — the animated N and the locked scenes are untouched", () => 
   it("the animated N keeps its original artwork file", () => {
     expect(BRAND_LOGO.icon).toBe("/brand/nextwise-icon.png");
     expect(ORIGINAL_N_ICON).toBe("/brand/nextwise-icon.png");
-    // byte-identical to the approved V5.6.2 file (3f8c59d)
-    expect(sha("public/brand/nextwise-icon.png")).toBe("13c873109107d931a18d662a0c5b339ec528aa69b3a4f64a2a02747776b57f31");
+    // NW Mobile V1.1 (founder-approved 5 Dec 2026): same path, new artwork — the founder-supplied blue-and-pink N
+    // (public/brand/nextwise-n-master.png) placed unscaled on the old icon's canvas. Was 13c87310…b57f31 (V5.6.2, 3f8c59d).
+    expect(sha("public/brand/nextwise-icon.png")).toBe("abc56c4fca0c03ef9244fa7c0a9faf2e54d5f57e8caa69644a1546fae4ef0544");
+    expect(sha("public/brand/nextwise-n-master.png")).toBe("cae3d8d0781a1cfb2c9146208aee9334d7ff63c5cb7d72a68970e7fe4e431605");
   });
   it("scene 3 aligns the eyebrow with the N's centre of mass and clears its tail (stage units)", () => {
     const css = read("src/components/sections/home/v563/career-intelligence.css");

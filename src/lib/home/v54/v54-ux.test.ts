@@ -21,7 +21,7 @@ const flat = (css: string) => css.replace(/\s+/g, "");
 const HERO = "src/components/sections/home/v54/NextwiseV54Hero.tsx";
 
 describe("NW-V5.4 — the approved N animation is preserved", () => {
-  it("the engine fork is the V4 engine plus exactly the documented V5.4 edits (stage rule, delegated navigation, import path, header)", () => {
+  it("the engine fork is the V4 engine plus exactly the documented V5.4 edits (stage rule, delegated navigation, import path, header) and the five Mobile V1.1 edits", () => {
     const v4 = read("src/lib/home/v4/engine.ts");
     const edits: [string, string][] = [
       [
@@ -42,6 +42,12 @@ describe("NW-V5.4 — the approved N animation is preserved", () => {
         '    introDone = true;\n    window.scrollTo({ top: scrollerTop + (sceneStart(j) + 0.02) * vh, behavior: "auto" });',
         '    introDone = true;\n    if (options.navigate) return options.navigate(j, "instant"); // V5.4\n    window.scrollTo({ top: scrollerTop + (sceneStart(j) + 0.02) * vh, behavior: "auto" });',
       ],
+      // NW Mobile V1.1 (founder-approved 5 Dec 2026): the shortened opening and the phone country row. Exactly these five edits.
+      ["import { stageModeFor } from \"./stage\"; // V5.4", "import { revealInRow } from \"./chip-scroll\";\nimport { openingClock } from \"./opening\";\nimport { stageModeFor } from \"./stage\"; // V5.4"],
+      ["export const INTRO = {\n  draw: [650, 2350],\n  ident: [1900, 2700],\n  glide: [3000, 4150],\n  sheen: [2150, 3050],\n  photo: [3150, 4700],\n  photoScale: [3150, 6200],\n  nav: [3500, 4400],\n  holdScroll: 4200,\n  fastForwardUntil: 5200,\n  done: 6400,\n} as const;", "/* NW Mobile V1.1: the portrait, headline, copy and header now begin while the N is still forming\n * (they used to wait for it), and the N glides to its place as soon as it is complete. The clock that\n * runs this timeline is openingClock() in ./opening \u2014 see there for the real-time durations. */\nexport const INTRO = {\n  draw: [650, 2350],\n  ident: [1900, 2700],\n  glide: [2350, 3500],\n  sheen: [2150, 3050],\n  photo: [1500, 3050],\n  photoScale: [1500, 4550],\n  nav: [1850, 2750],\n  /** hero headline lines: start, end, per-line stagger */\n  headline: [1600, 2650, 140],\n  holdScroll: 3500,\n  fastForwardUntil: 5200,\n  done: 6400,\n} as const;"],
+      ["EOUT(win(im, 3250 + i * 140, 4300 + i * 140))", "EOUT(win(im, INTRO.headline[0] + i * INTRO.headline[2], INTRO.headline[1] + i * INTRO.headline[2]))"],
+      ["      introMs = now - introStart;", "      introMs = openingClock(now - introStart);"],
+      ["    s.p = reduced ? 1 : 0;\n    wake();", "    s.p = reduced ? 1 : 0;\n    // V1.1: a tab chosen in a scrollable row (the phone country chips) is brought into view\n    for (const b of swButtons[g]) if (b.dataset.key === k && b.offsetParent !== null) revealInRow(b, !reduced);\n    wake();"],
     ];
     let expected = v4;
     for (const [a, b] of edits) {
