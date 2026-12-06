@@ -1,0 +1,80 @@
+controls found: 79  links: 60  not reachable by touch: 1
+hero | a | "Skip to main content" | #main-content (n/a) | BLOCKED by div.nw4-sticky | 198x48 | 
+hero | a | "Nextwise home" | / (200) | ok | 152x40 | 
+hero | a | "Sign up" | /register (200) | ok | 92x45 | 
+hero | button | "Open menu" |  | ok | 50x50 | 
+hero | a | "Get started free →" | /register (200) | ok | 190x50 | 
+hero | button | "Watch how it works" |  | ok | 200x50 | 
+pathways | a | "Nextwise home" | / (200) | ok | 152x40 | 
+pathways | a | "Sign up" | /register (200) | ok | 92x45 | 
+pathways | button | "Open menu" |  | ok | 50x50 | 
+pathways | a | "Discover My Path" | /career-discovery (200) | ok | 216x52 | 
+pathways | a | "Explore Study Options" | /courses (200) | ok | 260x52 | 
+career | a | "Nextwise home" | / (200) | ok | 152x40 | 
+career | a | "Sign up" | /register (200) | ok | 92x45 | 
+career | button | "Open menu" |  | ok | 50x50 | 
+career | button[tab] | "Robotics" |  | ok | 118x50 | 
+career | button[tab] | "Climate & Energy" |  | ok | 118x50 | 
+career | button[tab] | "Space Systems" |  | ok | 118x50 | 
+career | a | "Robotics Engineer profile" | /careers/robotics-engineer (200) | ok | 156x17 | 
+career | a | "Explore Career Paths" | /careers (200) | ok | 363x52 | 
+abroad | a | "Nextwise home" | / (200) | ok | 152x40 | 
+abroad | a | "Sign up" | /register (200) | ok | 92x45 | 
+abroad | button | "Open menu" |  | ok | 50x50 | 
+abroad | button[tab] | "Germany" |  | ok | 92x38 | 
+abroad | button[tab] | "Ireland" |  | ok | 76x38 | 
+abroad | button[tab] | "Netherlands" |  | ok | 114x38 | 
+abroad | button[tab] | "France" |  | ok | 75x38 | 
+abroad | button[tab] | "Sweden" |  | ok | 85x38 | 
+abroad | a | "DAAD — daad.de ↗ (opens in a new tab)" | https://www.daad.de/en/ (503) | ok | 130x18 | 
+abroad | a | "Explore programmes →" | /courses?destination=DE (200) | ok | 332x59 | 
+studio | a | "Nextwise home" | / (200) | ok | 152x40 | 
+studio | a | "Sign up" | /register (200) | ok | 92x45 | 
+studio | button | "Open menu" |  | ok | 50x50 | 
+studio | button[tab] | "Career workspace" |  | ok | 152x38 | 
+studio | button[tab] | "Abroad workspace" |  | ok | 157x38 | 
+studio | a | "Your first discovery conversation is free. Cho" | /book-counselling (200) | ok | 363x69 | 
+trust | a | "Nextwise home" | / (200) | ok | 152x40 | 
+trust | a | "Sign up" | /register (200) | ok | 92x45 | 
+trust | button | "Open menu" |  | ok | 50x50 | 
+conversion | a | "Nextwise home" | / (200) | ok | 152x40 | 
+conversion | a | "Sign up" | /register (200) | ok | 92x45 | 
+conversion | button | "Open menu" |  | ok | 50x50 | 
+conversion | a | "Start Exploring →" | /careers (200) | ok | 395x59 | 
+conversion | a | "Book a Free Discovery Session →" | /book-counselling (200) | ok | 395x59 | 
+conversion | a | "Create a Free Account →" | /register (200) | ok | 208x23 | 
+conversion | a | "Privacy" | /privacy (200) | ok | 46x17 | 
+conversion | a | "Terms" | /terms (200) | ok | 38x17 | 
+conversion | a | "Contact" | /contact (200) | ok | 53x17 | 
+below-story | a | "Nextwise home" | / (200) | ok | 152x40 | 
+below-story | a | "Sign up" | /register (200) | ok | 92x45 | 
+below-story | button | "Open menu" |  | ok | 50x50 | 
+below-story | a | "Free Book a Discovery Session Talk through you" | /book-counselling (200) | ok | 408x222 | 
+below-story | a | "Explore careers What each career involves, the" | /careers (200) | ok | 408x199 | 
+below-story | a | "Universities & courses Search courses and comp" | /courses (200) | ok | 408x199 | 
+below-story | a | "Study abroad Six European destinations: costs," | /abroad (200) | ok | 408x199 | 
+below-story | a | "Free tool Career discovery A free, guided look" | /career-discovery (200) | ok | 408x198 | 
+below-story | a | "Founder founder@nextwise.com" | mailto:founder@nextwise.com (n/a) | ok | 196x39 | 
+below-story | a | "Co-Founder co-founder@nextwise.com" | mailto:co-founder@nextwise.com (n/a) | ok | 223x39 | 
+below-story | a | "Phone +91 7205 7204 37" | tel:+917205720437 (n/a) | ok | 149x39 | 
+below-story | a | "Book a free session" | /book-counselling (200) | ok | 203x44 | 
+below-story | a | "Explore Careers" | /careers (200) | ok | 109x32 | 
+below-story | a | "Career Intelligence" | /career (200) | ok | 130x32 | 
+below-story | a | "Universities" | /universities (200) | ok | 79x32 | 
+below-story | a | "Courses" | /courses (200) | ok | 58x32 | 
+below-story | a | "Nextwise Abroad" | /abroad (200) | ok | 117x32 | 
+below-story | a | "Career Discovery" | /career-discovery (200) | ok | 118x32 | 
+below-story | a | "Compare Careers" | /compare (200) | ok | 123x32 | 
+below-story | a | "Study Options" | /study-options (200) | ok | 100x32 | 
+below-story | a | "Free Tools (coming soon)" | /tools (200) | ok | 170x32 | 
+below-story | a | "How It Works" | /how-it-works (200) | ok | 89x32 | 
+below-story | a | "Pricing" | /pricing (200) | ok | 47x32 | 
+below-story | a | "Free Discovery Session" | /book-counselling (200) | ok | 158x32 | 
+below-story | a | "For Parents" | /parents (200) | ok | 77x32 | 
+below-story | a | "Privacy Policy" | /privacy (200) | ok | 94x32 | 
+below-story | a | "Terms of Service" | /terms (200) | ok | 112x32 | 
+below-story | a | "Refund Policy" | /refund-policy (200) | ok | 94x32 | 
+below-story | a | "Contact" | /contact (200) | ok | 57x32 | 
+below-story | a | "About" | /about (200) | ok | 43x32 | 
+below-story | a | "Trust Center" | /trust (200) | ok | 83x32 | 
+below-story | a | "www.nextwise.world" | https://www.nextwise.world (200) | ok | 127x24 | 

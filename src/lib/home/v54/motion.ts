@@ -20,6 +20,8 @@
  * reverse scroll and a QA capture all land on exactly the same frame.
  */
 import { openingClock } from "./opening";
+import { V54_SPANS } from "./chapters";
+import { createScrollMap, isCoarsePointer } from "./stable-viewport";
 import { stageModeFor } from "./stage";
 import {
   EIO,
@@ -395,6 +397,8 @@ export function startThoughtMotion(root: HTMLElement, options: { capture?: boole
   const mql = window.matchMedia("(prefers-reduced-motion: reduce)");
   const fine = window.matchMedia("(hover: hover) and (pointer: fine)");
   let reduced = mql.matches;
+  const direct = isCoarsePointer(); // V1.3
+  const scrollMap = createScrollMap(V54_SPANS.map((c) => c.rest)); // V1.3
   // pointer parallax: target and smoothed value, -1..1 on each axis
   const ptr = { tx: 0, ty: 0, x: 0, y: 0 };
   let ptrOn = false;
@@ -446,7 +450,7 @@ export function startThoughtMotion(root: HTMLElement, options: { capture?: boole
     for (const [id, el] of els) el.style.display = list.some((l) => l.card.id === id) ? "" : "none";
   }
 
-  const scrollUnits = () => Math.max(0, window.scrollY - scrollerTop) / vh;
+  const scrollUnits = () => scrollMap.toUnits(Math.max(0, window.scrollY - scrollerTop), vh);
 
   function draw() {
     const c = clarityProgress(sS);
@@ -506,7 +510,8 @@ export function startThoughtMotion(root: HTMLElement, options: { capture?: boole
     ms = (skip ? now - start : openingClock(now - start)) + clockOffset;
     const engineIntroMs = skip ? Infinity : now - start;
     const target = engineIntroMs < INTRO.holdScroll ? 0 : scrollUnits();
-    sS = reduced ? target : sS + (target - sS) * Math.min(1, dt * 6);
+    // V1.3: on touch devices the scenes follow the real scroll position exactly (no trailing ease behind the finger)
+    sS = reduced || direct ? target : sS + (target - sS) * Math.min(1, dt * 6);
     const pk = Math.min(1, dt * V54_TIMING.parallax.smoothing);
     ptr.x += (ptr.tx - ptr.x) * pk;
     ptr.y += (ptr.ty - ptr.y) * pk;

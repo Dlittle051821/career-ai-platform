@@ -28,7 +28,8 @@
 
 import { revealInRow } from "./chip-scroll";
 import { openingClock } from "./opening";
-import { createStableHeight, createViewportProbe, isCoarsePointer } from "./stable-viewport";
+import { V54_SPANS } from "./chapters";
+import { createScrollMap, createStableHeight, createViewportProbe, isCoarsePointer } from "./stable-viewport";
 import { stageModeFor } from "./stage"; // V5.4
 import { HERO_BLEED } from "@/lib/home/v4/images"; // V5.4: path only
 
@@ -232,6 +233,8 @@ export function startV4Engine(root: HTMLElement, options: V4EngineOptions = {}):
   const mql = window.matchMedia("(prefers-reduced-motion: reduce)");
   let reduced = mql.matches;
   const stable = createStableHeight(); // V1.2
+  const direct = isCoarsePointer(); // V1.3
+  const scrollMap = createScrollMap(V54_SPANS.map((c) => c.rest)); // V1.3
   const probe = isCoarsePointer() ? createViewportProbe(root) : null; // V1.2: phones and tablets only
   let mode: V4Mode = "d";
   let W: number = STAGE.d.w;
@@ -564,13 +567,13 @@ export function startV4Engine(root: HTMLElement, options: V4EngineOptions = {}):
       }
       if (base) base.style.transform = bleedTransform(1);
     }
-    scroller.style.height = `${(TOTAL + 1) * vh}px`;
+    scroller.style.height = `${scrollMap.toPx(TOTAL, vh) + vh}px`; // V1.3: evenly spaced chapters on touch
     scrollerTop = scroller.getBoundingClientRect().top + window.scrollY;
     dirty = true;
   }
 
   function scrollUnits() {
-    return Math.max(0, window.scrollY - scrollerTop) / vh;
+    return scrollMap.toUnits(Math.max(0, window.scrollY - scrollerTop), vh);
   }
 
   let last = performance.now();
@@ -595,7 +598,8 @@ export function startV4Engine(root: HTMLElement, options: V4EngineOptions = {}):
       }
     }
     const target = !introDone && introMs < INTRO.holdScroll ? 0 : scrollUnits();
-    sS = reduced ? target : sS + (target - sS) * Math.min(1, dt * 6);
+    // V1.3: on touch devices the scenes follow the real scroll position exactly (no trailing ease behind the finger)
+    sS = reduced || direct ? target : sS + (target - sS) * Math.min(1, dt * 6);
     if (Math.abs(sS - target) < 1e-4) sS = target;
     else animating = true;
     const m = mapScroll(sS);

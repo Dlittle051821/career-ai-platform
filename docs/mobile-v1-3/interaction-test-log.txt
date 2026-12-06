@@ -1,0 +1,41 @@
+{"frames":3378,"seconds":107.1,"errors":[]}
+PASS | "Watch how it works" starts the guided tour (page advances by itself) | pathways
+PASS | touching the page stops the tour | 478 → 478
+PASS | Get started free → /register | /register
+PASS | back from /register returns to the "hero" chapter | hero
+INFO | before menu | / hero
+PASS | menu opens and lists links | 26 links: /book-counselling / /universities /tools /pricing #nw4-scene-1 #nw4-scene-2 #nw4-scene-3 #nw4-scene-4 #nw4-scene-5 #nw4-scene-6 /careers
+PASS | a drag on the open menu does not scroll the page behind it | 
+PASS | scrolling resumes after the menu closes | pathways
+PASS | Discover My Path → /career-discovery | /career-discovery
+PASS | back from /career-discovery returns to the "pathways" chapter | pathways
+PASS | Career Intelligence tab changes the card | Robotics|| → ||Space
+PASS | Explore Career Paths → /careers | /careers
+PASS | back from /careers returns to the "career" chapter | career
+PASS | horizontal swipe on the country row scrolls the row, not the page | 
+PASS | country Sweden selects and updates the card | 
+PASS | country Denmark selects and updates the card | 
+PASS | country Ireland selects and updates the card | 
+PASS | country Netherlands selects and updates the card | 
+PASS | country France selects and updates the card | 
+PASS | country Germany selects and updates the card | 
+INFO | before Explore programmes | Sweden card=Sweden y=1434
+PASS | Explore programmes (Sweden) → /courses?destination=SE | /courses?destination=SE
+PASS | back from /courses?destination=SE returns to the "abroad" chapter | abroad
+PASS | a drag that starts on a button scrolls and does not activate it | / studio
+PASS | a vertical swipe that starts on the country row moves to the next chapter | studio
+PASS | Student Studio tab switches workspace | 
+PASS | Student Studio tab switches back | 
+PASS | Free discovery conversation → /book-counselling | /book-counselling
+PASS | back from /book-counselling returns to the "studio" chapter | studio
+INFO | at | conversion
+PASS | Start Exploring → /careers | /careers
+PASS | back from /careers returns to the "conversion" chapter | conversion
+PASS | Book a Free Discovery Session → /book-counselling | /book-counselling
+PASS | back from /book-counselling returns to the "conversion" chapter | conversion
+PASS | Create a Free Account → /register | /register
+PASS | back from /register returns to the "conversion" chapter | conversion
+PASS | Sign up (header) → /register | /register
+PASS | back from /register returns to the "conversion" chapter | conversion
+PASS | content below the story scrolls freely (no snapping) | 139
+PASS | a small accidental movement does not change chapter | career → career

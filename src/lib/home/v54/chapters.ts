@@ -23,6 +23,7 @@
  * browser's own scrolling is left alone.
  */
 import { HOLD, LAST, TOTAL, clamp, sceneStart } from "@/lib/home/v4/engine";
+import { createScrollMap, isCoarsePointer } from "./stable-viewport";
 
 export const V54_CHAPTERS = [
   { id: "hero", label: "Too many choices. One clearer direction." },
@@ -281,6 +282,13 @@ export type V54ChapterOptions = {
   onChange?: (k: number) => void;
 };
 
+/* V1.3: when the visitor comes back to the homepage with the browser's back or forward button, return them to the
+ * chapter they left. The browser usually restores the scroll position itself; on touch devices this makes it
+ * certain. Only the chapter number is kept, for this tab only. */
+const RESUME_KEY = "nw54:chapter";
+let lastHistoryMove = -Infinity;
+if (typeof window !== "undefined") window.addEventListener("popstate", () => (lastHistoryMove = performance.now()));
+
 export function startChapters(root: HTMLElement, options: V54ChapterOptions): V54ChapterController {
   const scroller = root.querySelector<HTMLElement>("[data-nw4-scroller]");
   const sticky = root.querySelector<HTMLElement>("[data-nw4-sticky]");
@@ -308,12 +316,66 @@ export function startChapters(root: HTMLElement, options: V54ChapterOptions): V5
     resolveMove: (() => void) | null = null;
   const intent = new WheelIntent();
 
+  /* ── V1.3: on touch devices the browser lands the chapters ────────────────────────────────────────────────
+   * Phones and tablets use native scroll snapping: the finger scrolls the page, the browser's own momentum
+   * carries it to the next chapter and stops there (one chapter per swipe), and the scenes are drawn from the
+   * real scroll position throughout. No script moves the page during or after a touch, so nothing can compete
+   * with the browser's momentum scrolling. Everything below the story is one tall snap area, which the browser
+   * scrolls freely. Desktop (fine pointer) keeps the scripted chapter moves unchanged. */
+  const nativeSnap = isCoarsePointer() && typeof CSS !== "undefined" && CSS.supports("scroll-snap-stop", "always");
+  const snapMarks: HTMLElement[] = [];
+  let resumed = false; // V1.3: set once the start-up check below has run
+  let resumeTimer = 0;
+  let freeArea: HTMLElement | null = null;
+  let snapObserver: ResizeObserver | null = null;
+  const placeFreeArea = () => {
+    if (!freeArea) return;
+    // lives inside the homepage root, so it leaves the document in the same commit as the story when the visitor
+    // navigates away (a snap area left behind would pull the next page down to it)
+    const start = Math.round(top + scroller.offsetHeight);
+    const rootTop = Math.round(root.getBoundingClientRect().top + window.scrollY);
+    freeArea.style.top = `${start - rootTop}px`;
+    freeArea.style.height = `${Math.max(0, document.documentElement.scrollHeight - start)}px`;
+  };
+  const placeSnap = () => {
+    if (!nativeSnap) return;
+    if (!snapMarks.length) {
+      const mark = (host: HTMLElement, stop: boolean) => {
+        const el = document.createElement("div");
+        el.setAttribute("aria-hidden", "true");
+        el.dataset.v54Snap = "";
+        el.style.cssText = `position:absolute;left:0;width:1px;height:1px;pointer-events:none;visibility:hidden;scroll-snap-align:start;scroll-snap-stop:${stop ? "always" : "normal"}`;
+        host.appendChild(el);
+        return el;
+      };
+      for (let k = 0; k <= LAST; k++) snapMarks.push(mark(scroller, true));
+      if (getComputedStyle(root).position === "static") root.style.position = "relative";
+      freeArea = mark(root, false);
+      freeArea.style.width = "1px";
+      document.documentElement.style.scrollSnapType = "y mandatory";
+      if (typeof ResizeObserver !== "undefined") {
+        snapObserver = new ResizeObserver(placeFreeArea);
+        snapObserver.observe(document.body);
+      }
+    }
+    snapMarks.forEach((el, k) => (el.style.top = `${Math.round(scrollMap.toPx(V54_SPANS[k]!.rest, vh))}px`));
+    placeFreeArea();
+  };
+  const removeSnap = () => {
+    snapObserver?.disconnect();
+    snapMarks.forEach((el) => el.remove());
+    freeArea?.remove();
+    if (nativeSnap) document.documentElement.style.scrollSnapType = "";
+  };
+
   const layout = () => {
     vh = sticky.clientHeight || window.innerHeight;
     top = scroller.getBoundingClientRect().top + window.scrollY;
+    placeSnap();
   };
-  const units = () => (window.scrollY - top) / vh;
-  const yOf = (s: number) => top + s * vh;
+  const scrollMap = createScrollMap(V54_SPANS.map((c) => c.rest)); // V1.3
+  const units = () => scrollMap.toUnits(window.scrollY - top, vh);
+  const yOf = (s: number) => top + scrollMap.toPx(s, vh);
   const inStory = (s: number) => s >= -0.01 && s <= TOTAL + 0.01;
   const jump = (s: number) => {
     ownY = Math.round(yOf(s));
@@ -322,6 +384,13 @@ export function startChapters(root: HTMLElement, options: V54ChapterOptions): V5
 
   function setCurrent(k: number) {
     current = k;
+    if (nativeSnap && resumed) {
+      try {
+        sessionStorage.setItem(RESUME_KEY, String(k));
+      } catch {
+        /* private mode: nothing to keep */
+      }
+    }
     const ch = V54_CHAPTERS[k]!;
     if (root.dataset.v54Chapter !== ch.id) {
       root.dataset.v54Chapter = ch.id;
@@ -363,6 +432,13 @@ export function startChapters(root: HTMLElement, options: V54ChapterOptions): V5
    */
   function goTo(k: number, how: "smooth" | "instant" = "smooth", fromVelocity?: number): Promise<void> {
     const to = clamp(Math.round(k), 0, LAST);
+    if (nativeSnap) {
+      // V1.3: links, the keyboard and assistive technology still move by chapter — with the browser's own scroll
+      window.scrollTo({ top: yOf(V54_SPANS[to]!.rest), behavior: how === "instant" || mql.matches ? "instant" : "smooth" });
+      setCurrent(to);
+      if (keyboardNav) fixFocus(to);
+      return Promise.resolve();
+    }
     cancelAnimationFrame(raf);
     resolveMove?.();
     const plan = planChapter(units(), to);
@@ -423,6 +499,7 @@ export function startChapters(root: HTMLElement, options: V54ChapterOptions): V5
   const enabled = () => !root.hasAttribute("data-v54-menu-open");
 
   const onWheel = (e: WheelEvent) => {
+    if (nativeSnap) return; // V1.3: native snapping owns touch devices
     if (e.defaultPrevented || e.ctrlKey || !enabled()) return;
     const dy = wheelPx(e, vh);
     if (Math.abs(e.deltaX) > Math.abs(dy) || dy === 0) return;
@@ -476,6 +553,11 @@ export function startChapters(root: HTMLElement, options: V54ChapterOptions): V5
     const s = units();
     if (!inStory(s)) return;
     const k = chapterAt(s);
+    if (nativeSnap) {
+      // V1.3: the browser has already landed the page; only the chapter label follows
+      gestureFrom = NaN;
+      return setCurrent(k ?? chapterToward(s, lastDir || 1));
+    }
     if (!Number.isNaN(gestureFrom) && mql.matches) {
       // V1.2: with reduced motion a finger scroll is left exactly where the finger put it. The scenes switch
       // whole at the half-way point, so there is nothing to tidy up and nothing jumps after the finger lifts.
@@ -548,7 +630,7 @@ export function startChapters(root: HTMLElement, options: V54ChapterOptions): V5
     // outside the story, the last chapter's hand-over to the page below, a focused form field, and reduced
     // motion (which changes chapter instantly, as before).
     const s = units();
-    if (!Number.isNaN(gestureFrom) && !moving && !pointerDown && !mql.matches && !editing() && inStory(s)) {
+    if (!nativeSnap && !Number.isNaN(gestureFrom) && !moving && !pointerDown && !mql.matches && !editing() && inStory(s)) {
       const moved = s - gestureFrom;
       const velocity = releaseVelocity(samples, performance.now()) / Math.max(1, window.innerHeight);
       const dir = touchIntent(moved, velocity);
@@ -607,6 +689,26 @@ export function startChapters(root: HTMLElement, options: V54ChapterOptions): V5
     }
     setCurrent(current);
   }
+  if (nativeSnap) {
+    // V1.3: arriving by Back/Forward — make sure the visitor is on the chapter they left (see RESUME_KEY)
+    let want = -1;
+    if (performance.now() - lastHistoryMove < 2000) {
+      try {
+        want = Number(sessionStorage.getItem(RESUME_KEY) ?? -1);
+      } catch {
+        want = -1;
+      }
+    }
+    resumed = true;
+    if (Number.isInteger(want) && want > 0 && want <= LAST) {
+      resumeTimer = window.setTimeout(() => {
+        resumeTimer = 0;
+        if (touching || window.scrollY > yOf(V54_SPANS[LAST]!.rest) + 4) return; // the visitor is already scrolling, or was below the story
+        if (Math.abs(window.scrollY - yOf(V54_SPANS[want]!.rest)) > 2) window.scrollTo({ top: yOf(V54_SPANS[want]!.rest), behavior: "instant" });
+        setCurrent(want);
+      }, 700);
+    } else setCurrent(current);
+  }
 
   const nonPassive = { passive: false } as const;
   window.addEventListener("wheel", onWheel, nonPassive);
@@ -642,6 +744,8 @@ export function startChapters(root: HTMLElement, options: V54ChapterOptions): V5
       window.removeEventListener("pointerup", onPointerUp);
       window.removeEventListener("resize", onResize);
       root.removeEventListener("focusout", onFocusOut);
+      removeSnap(); // V1.3
+      window.clearTimeout(resumeTimer);
       delete root.dataset.v54Chapter;
       delete root.dataset.v54Moving;
     },

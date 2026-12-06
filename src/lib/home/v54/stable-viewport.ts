@@ -54,3 +54,48 @@ export function createViewportProbe(host: HTMLElement): ViewportProbe {
     },
   };
 }
+
+/**
+ * NW Mobile V1.3 — the scroll distance between chapters on touch devices.
+ *
+ * On desktop the chapters are 1.4–2.3 screens of scroll apart and the controller completes each wheel gesture.
+ * On phones the browser lands the chapters (native scroll snapping) on the snap point nearest to where the
+ * finger's own movement ends. For one ordinary swipe to mean one chapter, every chapter is the same distance
+ * from the next: half a screen. A drag of a quarter of the screen commits even with no momentum, a small
+ * accidental movement returns, and a drag of up to three quarters of the screen still lands on the next chapter
+ * rather than the one after. Each transition follows the finger over that half screen.
+ * Chosen in emulation (which has no momentum); to be tuned on real devices.
+ */
+export const V54_TOUCH_GAP = 0.5;
+
+export type ScrollMap = {
+  /** story units for a scroll offset (px from the top of the story) */
+  toUnits: (px: number, vh: number) => number;
+  /** scroll offset (px from the top of the story) for a position in story units */
+  toPx: (units: number, vh: number) => number;
+};
+
+/** Desktop: one unit = one screen, as always. Touch: chapter k rests at k × V54_TOUCH_GAP screens, linear in between. */
+export function createScrollMap(rests: readonly number[], coarse: boolean = isCoarsePointer()): ScrollMap {
+  if (!coarse || rests.length < 2) return { toUnits: (px, vh) => px / vh, toPx: (u, vh) => u * vh };
+  const g = V54_TOUCH_GAP,
+    last = rests.length - 1;
+  const span = (k: number) => rests[k + 1]! - rests[k]!;
+  const tail = (rests[last]! - rests[0]!) / last; // after the last chapter: the average chapter length
+  return {
+    toUnits(px, vh) {
+      const x = px / vh / g; // in chapters
+      if (x <= 0) return rests[0]! + x * span(0);
+      if (x >= last) return rests[last]! + (x - last) * tail;
+      const k = Math.floor(x);
+      return rests[k]! + (x - k) * span(k);
+    },
+    toPx(u, vh) {
+      if (u <= rests[0]!) return ((u - rests[0]!) / span(0)) * g * vh;
+      if (u >= rests[last]!) return (last + (u - rests[last]!) / tail) * g * vh;
+      let k = 0;
+      while (k < last - 1 && u >= rests[k + 1]!) k++;
+      return (k + (u - rests[k]!) / span(k)) * g * vh;
+    },
+  };
+}
