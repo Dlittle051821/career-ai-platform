@@ -228,6 +228,8 @@ export function startV4Engine(root: HTMLElement, options: V4EngineOptions = {}):
   const swButtons = Object.fromEntries(swGroups.map((g) => [g, qa(`[data-sw="${g}"]`)])) as Record<(typeof swGroups)[number], HTMLElement[]>;
   const sideItems = qa("[data-side]");
 
+  const flow = root.hasAttribute("data-v54-flow"); // NW Mobile native scroll (set by V54Motion before start)
+  const flowMarks: HTMLElement[] = [];
   const mql = window.matchMedia("(prefers-reduced-motion: reduce)");
   let reduced = mql.matches;
   let mode: V4Mode = "d";
@@ -281,6 +283,7 @@ export function startV4Engine(root: HTMLElement, options: V4EngineOptions = {}):
     s.p = reduced ? 1 : 0;
     // V1.1: a tab chosen in a scrollable row (the phone country chips) is brought into view
     for (const b of swButtons[g]) if (b.dataset.key === k && b.offsetParent !== null) revealInRow(b, !reduced);
+    dirty = true; // with reduced motion the switch completes at once: it still has to be drawn
     wake();
   }
 
@@ -333,7 +336,61 @@ export function startV4Engine(root: HTMLElement, options: V4EngineOptions = {}):
     nmark.style.filter = f.length ? f.join(" ") : "none";
   }
 
+  /* NW Mobile native scroll: on phones the scenes are ordinary sections stacked down the page (see
+   * mobile-flow.css). Nothing is drawn from the scroll position: every scene is put in its resting state once,
+   * the N sits in the hero, and only the tab switchers still animate. */
+  function drawFlow() {
+    const P = NPOS.m;
+    nmPath.style.strokeDashoffset = "0";
+    nmPath.style.opacity = "1";
+    nmFull.setAttribute("opacity", "1");
+    sheen.setAttribute("opacity", "0");
+    glow.style.opacity = "0";
+    nGlow = 0;
+    const c0 = ctr(P.rest[0]!);
+    placeN(c0.x, c0.y, P.rest[0]!.s, 0, 0);
+    if (!flowMarks.length) {
+      // the N the story carries from scene to scene: one still copy in each later scene, where the moving one would rest
+      const href = nmark.querySelector("image")?.getAttribute("href") ?? "";
+      layers.forEach((L, k) => {
+        const R = P.rest[k];
+        // not in the Journey scene (its title takes the N's place), and not where the N would sit under the fixed header
+        if (k <= 1 || !R || !href || R.y < 80) return;
+        const im = document.createElement("img");
+        im.src = href;
+        im.alt = "";
+        im.decoding = "async";
+        im.loading = "lazy";
+        im.className = "v54-flow-n";
+        im.style.cssText = `position:absolute;left:${R.x}px;top:${R.y}px;width:${512 * R.s}px;height:${512 * R.s}px;pointer-events:none;z-index:3`;
+        L.appendChild(im);
+        flowMarks.push(im);
+      });
+    }
+    layers.forEach((L, j) => {
+      L.style.opacity = "1";
+      L.style.visibility = "visible";
+      L.style.transform = "none";
+      L.style.filter = "none";
+      L.style.clipPath = "none";
+      L.style.maskImage = "none";
+      L.style.webkitMaskImage = "none";
+      L.style.borderRadius = "0";
+      L.style.zIndex = String(j);
+      if (L.hasAttribute("aria-hidden")) L.removeAttribute("aria-hidden");
+    });
+    if (bleed) bleed.style.visibility = "hidden";
+    for (const it of items) {
+      it.el.style.opacity = "1";
+      it.el.style.transform = "none";
+      for (const l of it.lines) l.style.transform = "none";
+    }
+    for (const w of words) w.style.color = "rgba(224,225,221,1)";
+    drawSw();
+  }
+
   function draw() {
+    if (flow) return drawFlow();
     const P = NPOS[mode];
     /* Behaviour 1: formation — the N surfaces from its own ribbon (no line, no tracer) */
     const im = introDone ? 1e9 : introMs;
@@ -511,7 +568,43 @@ export function startV4Engine(root: HTMLElement, options: V4EngineOptions = {}):
 
   function layout() {
     const vw = doc.clientWidth || window.innerWidth;
-    const sh = sticky.clientHeight || window.innerHeight;
+    const sh = flow ? window.innerHeight : sticky.clientHeight || window.innerHeight;
+    if (flow) {
+      // native scroll: sized from the width alone, so browser bars showing or hiding never resize anything
+      if (vw === lastLayoutW) return;
+      lastLayoutW = vw;
+      lastLayoutH = sh;
+      mode = "m";
+      W = STAGE.m.w;
+      H = STAGE.m.h;
+      vh = sh;
+      stage.classList.remove("d");
+      stage.classList.add("m");
+      stage.style.width = `${W}px`;
+      stage.style.height = "";
+      stage.style.transform = "none";
+      // phones fill the width; wider portrait screens (tablets) keep a section no taller than the screen
+      const z = vw <= 600 ? vw / W : Math.min(vw / W, sh / H);
+      root.style.setProperty("--v54-flow-zoom", z.toFixed(4));
+      // the scene backgrounds (backdrop panels) read the stage's size and offset from these, as the backdrop sets them
+      root.style.setProperty("--v54-sc", z.toFixed(4));
+      root.style.setProperty("--v54-ox", `${((vw - W * z) / 2).toFixed(2)}px`);
+      root.style.setProperty("--v54-oy", "0px");
+      root.style.setProperty("--v54-sw", `${(W * z).toFixed(2)}px`);
+      root.style.setProperty("--v54-sh", `${(H * z).toFixed(2)}px`);
+      const fx = (vw - W * z) / 2,
+        fz = clamp(z, 1, 2);
+      doc.style.setProperty(HZ_VAR, fz.toFixed(4));
+      doc.style.setProperty(HX_VAR, `${((fx + 14 * z) / fz).toFixed(2)}px`);
+      doc.style.setProperty(HY_VAR, `${((14 * z) / fz).toFixed(2)}px`);
+      stageSc = z;
+      stageOx = fx;
+      stageOy = 0;
+      scroller.style.height = "";
+      scrollerTop = 0;
+      dirty = true;
+      return;
+    }
     if (vw === lastLayoutW && sh === lastLayoutH) return;
     lastLayoutW = vw;
     lastLayoutH = sh;
@@ -564,6 +657,7 @@ export function startV4Engine(root: HTMLElement, options: V4EngineOptions = {}):
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     let animating = false;
+    if (flow) introDone = true; // native scroll: no timed opening to run
     if (!introDone) {
       animating = true;
       introMs = openingClock(now - introStart);
@@ -606,7 +700,9 @@ export function startV4Engine(root: HTMLElement, options: V4EngineOptions = {}):
   }
 
   /* listeners */
-  const onScroll = () => wake();
+  const onScroll = () => {
+    if (!flow) wake(); // native scroll: nothing is drawn from the scroll position
+  };
   const onResize = () => {
     layout();
     wake();
@@ -663,6 +759,7 @@ export function startV4Engine(root: HTMLElement, options: V4EngineOptions = {}):
     const j = layers.indexOf(layer);
     if (j < 0 || Math.round(tS) === j) return;
     introDone = true;
+    if (flow) return; // native scroll: the browser already brings a focused control into view; the page is not moved
     if (options.navigate) return options.navigate(j, "instant"); // V5.4
     window.scrollTo({ top: scrollerTop + (sceneStart(j) + 0.02) * vh, behavior: "auto" });
     wake();
@@ -713,6 +810,8 @@ export function startV4Engine(root: HTMLElement, options: V4EngineOptions = {}):
     window.removeEventListener("scroll", onScroll);
     window.removeEventListener("resize", onResize);
     mql.removeEventListener("change", onMotion);
+    flowMarks.forEach((el) => el.remove());
+    root.style.removeProperty("--v54-flow-zoom");
     root.removeEventListener("keydown", onTabKey);
     root.removeEventListener("focusin", onFocusIn);
     for (const [b, h] of swHandlers) b.removeEventListener("click", h);

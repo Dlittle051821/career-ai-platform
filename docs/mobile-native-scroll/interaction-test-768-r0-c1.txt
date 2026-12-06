@@ -1,0 +1,42 @@
+{"viewport":"768x1024","reduced":false,"cpuThrottle":1,"perf":{"framesWhileScrolling":313,"p50":16.7,"p95":16.8,"worst":33.4,"longTasks":2,"longestTask":57,"cls":0},"pageErrors":0}
+PASS | native-scroll mode is on, no snapping, nothing pinned | {"flow":true,"snap":"none","sticky":"relative","zoom":"1.2133","stageW":473,"docH":9179,"storyH":7168,"overflowX":0,"vv":1,"ctaOpacity":"1"}
+PASS | story fills the width, no horizontal overflow, browser zoom 1 | 473/768
+PASS | hero and buttons are visible 2.5 s after navigation | 
+PASS | slow drag of 20% of the screen moves the page by about that much and it stays there | 203px for 205px
+PASS | nothing moves after the finger lifts | 
+PASS | reversing direction follows immediately | -92
+PASS | the end of the page is reachable by ordinary swipes | 10 swipes
+PASS | every section is visible after scrolling past it (none left hidden) | 0
+PASS | scrolling back reaches the top | 
+FAIL | browser bars showing or hiding change no size and no scroll position | 1.2133,2400,9179 | 1,2400,11349
+PASS | "Watch how it works" scrolls to the next section | 1024 vs 1024
+PASS | Get started free → /register | /register
+PASS | Back from /register returns to the same place | 0 vs 0
+PASS | menu opens with its links | 7
+PASS | menu closes and scrolling works again | 
+PASS | Discover My Path → /career-discovery | /career-discovery
+PASS | Back from /career-discovery returns to the same place | 969 vs 1024
+PASS | Explore Study Options → /courses | /courses
+PASS | Back from /courses returns to the same place | 1024 vs 1024
+PASS | Career Intelligence tab changes the card | 
+PASS | Explore Career Paths → /careers | /careers
+PASS | Back from /careers returns to the same place | 2065 vs 2048
+PASS | horizontal swipe moves the country row, not the page | 
+FAIL | all six countries select, come into view and update the card | Sweden,Denmark,Ireland!,Netherlands,France,Germany!
+PASS | selecting countries did not move the page | 
+PASS | Explore programmes (Sweden) → /courses?destination=SE | /courses?destination=SE
+PASS | Back from /courses?destination=SE returns to the same place | 3089 vs 3072
+PASS | a drag that starts on a button scrolls and does not open it | 
+PASS | a vertical swipe that starts on the country row scrolls the page | 357
+PASS | Student Studio tab switches | 
+PASS | Free discovery conversation → /book-counselling | /book-counselling
+PASS | Back from /book-counselling returns to the same place | 4096 vs 4096
+PASS | Start Exploring → /careers | /careers
+PASS | Back from /careers returns to the same place | 6161 vs 6144
+PASS | Book a Free Discovery Session → /book-counselling | /book-counselling
+PASS | Back from /book-counselling returns to the same place | 6144 vs 6144
+PASS | Create a Free Account → /register | /register
+PASS | Back from /register returns to the same place | 6144 vs 6144
+PASS | Sign up (header) → /register | /register
+PASS | Back from /register returns to the same place | 6144 vs 6144
+PASS | reload part-way down keeps the place | 4113 vs 4113

@@ -394,7 +394,8 @@ export function startThoughtMotion(root: HTMLElement, options: { capture?: boole
 
   const mql = window.matchMedia("(prefers-reduced-motion: reduce)");
   const fine = window.matchMedia("(hover: hover) and (pointer: fine)");
-  let reduced = mql.matches;
+  const flow = root.hasAttribute("data-v54-flow"); // NW Mobile native scroll: the cards hold their composed frame
+  let reduced = mql.matches || flow;
   // pointer parallax: target and smoothed value, -1..1 on each axis
   const ptr = { tx: 0, ty: 0, x: 0, y: 0 };
   let ptrOn = false;
@@ -410,7 +411,7 @@ export function startThoughtMotion(root: HTMLElement, options: { capture?: boole
   } catch {
     /* no storage: play the intro */
   }
-  let clockOffset = skip ? V54_EMERGED : 0;
+  let clockOffset = skip || flow ? V54_EMERGED : 0; // native scroll: the cards are already in place
   let ms = clockOffset,
     sS = 0,
     last = start,
@@ -421,8 +422,8 @@ export function startThoughtMotion(root: HTMLElement, options: { capture?: boole
   const sizes = new Map<string, string>();
 
   function layout() {
-    vh = sticky!.clientHeight || window.innerHeight;
-    mode = stageModeFor(window.innerWidth, vh); // V5.4: same stage rule as the engine adapter
+    vh = flow ? window.innerHeight : sticky!.clientHeight || window.innerHeight;
+    mode = flow ? "m" : stageModeFor(window.innerWidth, vh); // V5.4: same stage rule as the engine adapter
     list = cardsFor(mode);
     scrollerTop = scroller!.getBoundingClientRect().top + window.scrollY;
     root.dataset.v54Mode = mode;
@@ -431,7 +432,7 @@ export function startThoughtMotion(root: HTMLElement, options: { capture?: boole
     const W = mode === "d" ? 1440 : 390,
       H = mode === "d" ? 900 : 844;
     const vw = document.documentElement.clientWidth || window.innerWidth;
-    const sc = Math.min(vw / W, vh / H);
+    const sc = flow && vw <= 600 ? vw / W : Math.min(vw / W, vh / H); // native scroll: phones size from the width alone
     const z = clamp(sc, mode === "d" ? 0.62 : 0.85, 2);
     // V5.4: the stage is bottom-anchored and full-bleed; the header aligns with the stage's content
     // columns horizontally and always sits at the top of the viewport
@@ -446,7 +447,7 @@ export function startThoughtMotion(root: HTMLElement, options: { capture?: boole
     for (const [id, el] of els) el.style.display = list.some((l) => l.card.id === id) ? "" : "none";
   }
 
-  const scrollUnits = () => Math.max(0, window.scrollY - scrollerTop) / vh;
+  const scrollUnits = () => (flow ? 0 : Math.max(0, window.scrollY - scrollerTop) / vh);
 
   function draw() {
     const c = clarityProgress(sS);
@@ -514,6 +515,10 @@ export function startThoughtMotion(root: HTMLElement, options: { capture?: boole
     if (!skip && scrollUnits() > 4 / vh && ms < INTRO.fastForwardUntil) clockOffset += dt * 1000 * 3;
     draw();
     const heroVisible = sS < V54_CLARITY_SPAN[1] + TRANS;
+    if (flow) {
+      raf = 0; // native scroll: one frame per layout, no running loop
+      return;
+    }
     if (heroVisible || Math.abs(sS - target) > 1e-4) raf = requestAnimationFrame(tick);
   }
   function wake() {
@@ -522,7 +527,9 @@ export function startThoughtMotion(root: HTMLElement, options: { capture?: boole
       raf = requestAnimationFrame(tick);
     }
   }
-  const onScroll = () => wake();
+  const onScroll = () => {
+    if (!flow) wake();
+  };
   const onPointer = (e: PointerEvent) => {
     if (!ptrOn || e.pointerType !== "mouse") return;
     ptr.tx = clamp((e.clientX / window.innerWidth) * 2 - 1, -1, 1);
@@ -535,7 +542,7 @@ export function startThoughtMotion(root: HTMLElement, options: { capture?: boole
     wake();
   };
   const onMotion = () => {
-    reduced = mql.matches;
+    reduced = mql.matches || flow;
     draw();
     wake();
   };
@@ -564,7 +571,7 @@ export function startThoughtMotion(root: HTMLElement, options: { capture?: boole
       frozen = true;
       if (raf) cancelAnimationFrame(raf);
       raf = 0;
-      reduced = Boolean(o.reduced) || mql.matches;
+      reduced = Boolean(o.reduced) || mql.matches || flow;
       layout();
       ms = fms;
       sS = scrollFromT(t, typeof o.hp === "number" ? o.hp : 0);
