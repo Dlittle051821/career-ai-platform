@@ -113,6 +113,7 @@ export const PUBLIC_EXACT_PATHS: readonly string[] = [
   "/book-counselling",
   "/robots.txt",
   "/sitemap.xml",
+  "/ads.txt", // SEO & GEO V1: the authorised advertising sellers file (public/ads.txt)
   "/manifest.webmanifest",
   "/favicon.ico",
   "/icon.png",

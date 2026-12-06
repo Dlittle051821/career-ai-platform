@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Search, X } from "lucide-react";
 import { publicPageMetadata } from "@/config/seo";
+import { careersListSearchIdentity } from "@/lib/seo/careers-list-metadata";
 import { CareerExplorerCard } from "@/components/career-explorer/CareerExplorerCard";
 import { CareerExplorerHero } from "@/components/career-explorer/CareerExplorerHero";
 import { CareerPhoto } from "@/components/career-explorer/CareerPhoto";
@@ -13,13 +14,14 @@ import { getCareerFamilies, getCareerTags, getCareersByIds, getIndustries, searc
 import { resolveListEmptyState } from "@/lib/ui/list-state";
 import "@/styles/career-explorer.css";
 
-// Canonical stays the clean list URL for every filtered / searched / paged
-// variant of this page (M17A Step 5).
-export const metadata: Metadata = publicPageMetadata(
-  "/careers",
-  "Explore Career Paths for Students in India",
-  "Explore career profiles for Indian students. Understand the work, skills and education pathways, then compare careers that interest you.",
-);
+// Canonical stays the clean list URL for every filtered / searched variant
+// of this page (M17A Step 5). SEO & GEO V1: each plain numbered page of the
+// full catalogue is its own canonical page (src/lib/seo/careers-list-metadata.ts).
+// What a visitor sees is unchanged.
+export async function generateMetadata({ searchParams }: CareersPageProps): Promise<Metadata> {
+  const { path, title, description } = careersListSearchIdentity(await searchParams);
+  return publicPageMetadata(path, title, description);
+}
 
 interface CareersPageProps {
   searchParams: Promise<{ q?: string; family?: string; industry?: string; tag?: string; page?: string }>;
@@ -228,7 +230,7 @@ export default async function CareersPage({ searchParams }: CareersPageProps) {
               ) : null}
 
               <p className="ce-guidance">
-                Career profiles here are general information for exploring — not a personalised ranking and not a promise of admission, employment
+                See <Link href="/careers/a-z">every career, A to Z</Link>. Career profiles here are general information for exploring — not a personalised ranking and not a promise of admission, employment
                 or pay. For guidance built around you, see <Link href="/career/access">Career Intelligence</Link> or{" "}
                 <Link href="/book-counselling">book a free discovery session</Link>.
               </p>

@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { SEO_ORIGIN } from "@/config/seo";
+import { SEO_BRAND_DESCRIPTION, SEO_BRAND_NAME, SEO_ORIGIN } from "@/config/seo";
 import { Header } from "@/components/navigation/Header";
 import { Footer } from "@/components/navigation/Footer";
 import { AppMobileTabBarSlot } from "@/components/navigation/AppMobileTabBarSlot";
 import { RegistrationPrompt } from "@/components/registration-prompt/RegistrationPrompt";
-import { BRAND_LOGO, BRAND_NAME, BRAND_SHORT_DESCRIPTION, BRAND_TAGLINE } from "@/config/site";
+import { BRAND_LOGO, BRAND_TAGLINE } from "@/config/site";
 import { fontVariables } from "@/lib/fonts";
 import { getOrganizationJsonLd, getWebsiteJsonLd, toSafeJsonLdString } from "@/lib/seo/structured-data";
 import { HomepageFailsafe } from "@/components/sections/home/launch/HomepageFailsafe";
@@ -16,21 +16,21 @@ import "@/styles/cc22b-launch-overrides.css";
 import "@/styles/site-header.css";
 import "@/styles/page-hero.css";
 
-const DEFAULT_TITLE = `${BRAND_NAME} — ${BRAND_TAGLINE}`;
+const DEFAULT_TITLE = `${SEO_BRAND_NAME} — ${BRAND_TAGLINE}`;
 
 // Canonical identity must agree with the sitemap and structured data.
 export const metadata: Metadata = {
   metadataBase: new URL(SEO_ORIGIN),
-  applicationName: BRAND_NAME,
+  applicationName: SEO_BRAND_NAME,
   title: {
     default: DEFAULT_TITLE,
-    template: `%s | ${BRAND_NAME}`,
+    template: `%s | ${SEO_BRAND_NAME}`,
   },
-  description: BRAND_SHORT_DESCRIPTION,
+  description: SEO_BRAND_DESCRIPTION,
   openGraph: {
-    siteName: BRAND_NAME,
+    siteName: SEO_BRAND_NAME,
     title: DEFAULT_TITLE,
-    description: BRAND_SHORT_DESCRIPTION,
+    description: SEO_BRAND_DESCRIPTION,
     type: "website",
     locale: "en_IN",
     images: [
@@ -38,14 +38,14 @@ export const metadata: Metadata = {
         url: BRAND_LOGO.socialShare,
         width: BRAND_LOGO.socialShareWidth,
         height: BRAND_LOGO.socialShareHeight,
-        alt: `${BRAND_NAME} — ${BRAND_TAGLINE}`,
+        alt: `${SEO_BRAND_NAME} — ${BRAND_TAGLINE}`,
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
     title: DEFAULT_TITLE,
-    description: BRAND_SHORT_DESCRIPTION,
+    description: SEO_BRAND_DESCRIPTION,
     images: [BRAND_LOGO.socialShare],
   },
   // M17A Step 6 — the temporary site-wide `robots: { index: false, follow:

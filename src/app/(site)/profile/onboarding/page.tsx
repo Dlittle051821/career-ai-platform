@@ -3,8 +3,10 @@ import { redirect } from "next/navigation";
 import { OnboardingWizard } from "@/components/sections/profile/onboarding/OnboardingWizard";
 import { getStudentProfileSnapshot } from "@/lib/supabase/student-profile";
 
+// SEO & GEO V1 — a signed-in page (anonymous visitors are sent to /login); never a search result.
 export const metadata: Metadata = {
   title: "Build Your Profile",
+  robots: { index: false, follow: false },
 };
 
 interface OnboardingPageProps {

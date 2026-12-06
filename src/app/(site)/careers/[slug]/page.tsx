@@ -10,10 +10,12 @@ import { CompareToggle } from "@/components/career-explorer/CompareToggle";
 import { CompareTray } from "@/components/career-explorer/CompareTray";
 import { SalaryResearch } from "@/components/career-explorer/SalaryResearch";
 import { SaveCareerButton } from "@/components/career-explorer/SaveCareerButton";
-import { BRAND_NAME, DISCOVERY_SESSION_CTA } from "@/config/site";
+import { entityPageMetadata } from "@/config/seo";
+import { DISCOVERY_SESSION_CTA } from "@/config/site";
 import { getCareerPhoto } from "@/lib/career-explorer/photos";
 import { deriveCareerCharacteristics } from "@/lib/careers/characteristics";
 import { RELEVANCE_LABELS, SKILL_LEVEL_LABELS, educationLevelLabel, educationLevelToCourseSearchDegree, fieldLabel, interestLabel, skillLabel, subjectLabel } from "@/lib/careers/labels";
+import { careerSearchDescription, careerSearchTitle } from "@/lib/seo/career-metadata";
 import { getBreadcrumbListJsonLd, toSafeJsonLdString } from "@/lib/seo/structured-data";
 import { trackEvent } from "@/lib/supabase/analytics/track";
 import { getCareerCardExtras, listSavedCareerIds } from "@/lib/supabase/career-explorer";
@@ -30,14 +32,8 @@ export async function generateMetadata({ params }: CareerDetailPageProps): Promi
   const { slug } = await params;
   const career = await getCareerBySlug(slug);
   if (!career) return { title: "Career not found", robots: { index: false, follow: false } };
-  const canonicalPath = `/careers/${slug}`;
-  return {
-    title: career.title,
-    description: career.summary,
-    alternates: { canonical: canonicalPath },
-    openGraph: { title: `${career.title} | ${BRAND_NAME}`, description: career.summary, url: canonicalPath, type: "article" },
-    twitter: { card: "summary_large_image", title: `${career.title} | ${BRAND_NAME}`, description: career.summary },
-  };
+  // SEO & GEO V1 — a title and description specific to this career, from its own record (src/lib/seo/career-metadata.ts).
+  return entityPageMetadata(`/careers/${slug}`, careerSearchTitle(career), careerSearchDescription(career));
 }
 
 const RELATED_LIMIT = 3;
@@ -104,8 +100,10 @@ export default async function CareerDetailPage({ params }: CareerDetailPageProps
         dangerouslySetInnerHTML={{
           __html: toSafeJsonLdString(
             getBreadcrumbListJsonLd([
+              // SEO & GEO V1 — the same trail the page shows below (Career Explorer / field / career), after Home.
               { name: "Home", path: "/" },
               { name: "Career Explorer", path: "/careers" },
+              { name: career.familyName, path: `/careers?family=${encodeURIComponent(career.familyKey)}` },
               { name: career.title, path: `/careers/${career.slug}` },
             ]),
           ),

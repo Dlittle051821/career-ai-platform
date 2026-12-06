@@ -8,7 +8,7 @@ import { isPublicMarketingMode } from "@/lib/launch/launch-mode";
 export const metadata: Metadata = publicPageMetadata(
   "/book-counselling",
   "Free Career & Study Discovery Session",
-  "Book a free NextWise discovery session to discuss your career and study options in India or Europe, and understand your next steps.",
+  "Book a free Nextwise discovery session to discuss your career and study options in India or Europe, and understand your next steps.",
 );
 
 /**

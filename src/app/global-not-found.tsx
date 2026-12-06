@@ -17,7 +17,7 @@ import { HEADER_GEOMETRY_SCRIPT } from "@/lib/navigation/header-geometry";
  * next.config.ts. It is noindex, like every other not-found branch.
  */
 export const metadata: Metadata = {
-  title: "Page not found | NextWise",
+  title: "Page not found | Nextwise",
   robots: { index: false, follow: false },
 };
 

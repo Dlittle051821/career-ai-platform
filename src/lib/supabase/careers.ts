@@ -751,3 +751,33 @@ export async function getCareersByIds(careerIds: string[]): Promise<CareerSummar
   const byId = new Map(summaries.map((s) => [s.id, s]));
   return ids.map((id) => byId.get(id)).filter((s): s is CareerSummary => s !== undefined);
 }
+
+// ---------------------------------------------------------------------------
+// getCareerSitemapEntries — SEO & GEO V1. Every publicly readable career's
+// slug with the time its record last changed, for the sitemap only. RLS
+// already limits anonymous reads to active, approved careers (0003, policy
+// "Public can read approved careers"), so no extra filter is repeated here.
+// `updatedAt` is the row's own updated_at, maintained by the set_updated_at
+// trigger: a real change time, never a build or request time. Any failure
+// returns an empty list so the rest of the sitemap is still served.
+// ---------------------------------------------------------------------------
+export interface CareerSitemapEntry {
+  slug: string;
+  updatedAt: string | null;
+}
+
+const CAREER_SITEMAP_MAX_ROWS = 5000;
+
+export async function getCareerSitemapEntries(): Promise<CareerSitemapEntry[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("careers")
+    .select("slug, updated_at")
+    .order("slug", { ascending: true })
+    .range(0, CAREER_SITEMAP_MAX_ROWS - 1);
+  if (error) {
+    logCareerDbError("getCareerSitemapEntries", error);
+    return [];
+  }
+  return (data ?? []).map((row) => ({ slug: row.slug as string, updatedAt: (row.updated_at as string | null) ?? null }));
+}

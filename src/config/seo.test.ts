@@ -3,7 +3,7 @@ import { publicPageMetadata, SEO_ORIGIN } from "./seo";
 import { getOrganizationJsonLd, getWebsiteJsonLd } from "../lib/seo/structured-data";
 import robots from "../app/robots";
 
-vi.mock("@/lib/supabase/careers", () => ({ getCareerOptionsForComparison: async () => [{ slug: "software-engineer" }] }));
+vi.mock("@/lib/supabase/careers", () => ({ getCareerSitemapEntries: async () => [{ slug: "software-engineer", updatedAt: "2026-11-17T10:00:00.000Z" }] }));
 vi.mock("@/lib/supabase/education/universities", () => ({ getPublishedUniversitySlugsForSitemap: async () => [] }));
 vi.mock("@/lib/supabase/education/courses", () => ({ getPublishedCourseSlugPairsForSitemap: async () => [] }));
 
@@ -21,10 +21,10 @@ describe("public search identity", () => {
   });
   it("gives a public page matching search and share identities", () => {
     const metadata = publicPageMetadata("/career", "Career Guidance", "Explore career options.");
-    expect(metadata.title).toEqual({ absolute: "Career Guidance | NextWise" });
+    expect(metadata.title).toEqual({ absolute: "Career Guidance | Nextwise" });
     expect(metadata.alternates?.canonical).toBe("/career");
-    expect(metadata.openGraph).toMatchObject({ title: "Career Guidance | NextWise", description: metadata.description, url: `${SEO_ORIGIN}/career` });
-    expect(metadata.twitter).toMatchObject({ title: "Career Guidance | NextWise", description: metadata.description });
+    expect(metadata.openGraph).toMatchObject({ title: "Career Guidance | Nextwise", description: metadata.description, url: `${SEO_ORIGIN}/career` });
+    expect(metadata.twitter).toMatchObject({ title: "Career Guidance | Nextwise", description: metadata.description });
     expect(getOrganizationJsonLd().url).toBe(getWebsiteJsonLd().url);
   });
   it("includes the Europe guide and keeps public sitemap URLs crawlable", async () => {

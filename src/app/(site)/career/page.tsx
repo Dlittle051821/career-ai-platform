@@ -43,7 +43,7 @@ import { getStudentProfileSnapshot } from "@/lib/supabase/student-profile";
 export const metadata: Metadata = publicPageMetadata(
   "/career",
   "Career Guidance & Counselling for Students",
-  "Explore career paths, compare options and get career guidance for students in India. Start with guided discovery or talk to a NextWise counsellor.",
+  "Explore career paths, compare options and get career guidance for students in India. Start with guided discovery or talk to a Nextwise counsellor.",
 );
 
 const CAREER_LINKS = [

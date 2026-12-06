@@ -51,7 +51,7 @@ const ABROAD_SUBNAV = [
 export const metadata: Metadata = publicPageMetadata(
   "/abroad",
   "Study Abroad in Europe: Courses & Guidance",
-  "Explore study options in Germany, Ireland, the Netherlands, France, Sweden and Denmark. Compare destinations and plan your next steps with NextWise.",
+  "Explore study options in Germany, Ireland, the Netherlands, France, Sweden and Denmark. Compare destinations and plan your next steps with Nextwise.",
 );
 
 export default function AbroadProductPage() {

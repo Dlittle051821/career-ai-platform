@@ -231,7 +231,8 @@ describe("DS02 — accessibility and structure invariants", () => {
 describe("DS02 — metadata", () => {
   it("the public landing's title/description match the brief's direction, and canonical is preserved", () => {
     expect(PAGE).toContain("Free Career & Study Discovery Session");
-    expect(PAGE).toMatch(/Book a free NextWise discovery session/);
+    // SEO & GEO V1: the search description uses the approved brand spelling, "Nextwise".
+    expect(PAGE).toMatch(/Book a free Nextwise discovery session/);
     expect(PAGE).toMatch(/publicPageMetadata\(\s*"\/book-counselling"/);
   });
 });

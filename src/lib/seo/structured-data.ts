@@ -1,6 +1,10 @@
 import { OFFICIAL_CONTACT } from "@/config/contact";
-import { SEO_ORIGIN } from "@/config/seo";
-import { BRAND_LOGO, BRAND_NAME, BRAND_SHORT_DESCRIPTION } from "@/config/site";
+import { SEO_BRAND_ALTERNATE_NAME, SEO_BRAND_DESCRIPTION, SEO_BRAND_NAME, SEO_ORIGIN } from "@/config/seo";
+import { BRAND_LOGO } from "@/config/site";
+
+/** Stable identifiers so every page's JSON-LD refers to one organisation and one website. */
+export const ORGANIZATION_ID = `${SEO_ORIGIN}/#organization`;
+export const WEBSITE_ID = `${SEO_ORIGIN}/#website`;
 
 // Only existing brand facts are included; no invented ratings or address.
 export function getOrganizationJsonLd() {
@@ -9,8 +13,10 @@ export function getOrganizationJsonLd() {
   return {
     "@context": "https://schema.org",
     "@type": "Organization",
-    name: BRAND_NAME,
-    description: BRAND_SHORT_DESCRIPTION,
+    "@id": ORGANIZATION_ID,
+    name: SEO_BRAND_NAME,
+    alternateName: SEO_BRAND_ALTERNATE_NAME,
+    description: SEO_BRAND_DESCRIPTION,
     url: origin,
     logo: absoluteLogo,
     // CIUX-01: the official public contact details (src/config/contact.ts).
@@ -31,9 +37,13 @@ export function getWebsiteJsonLd() {
   return {
     "@context": "https://schema.org",
     "@type": "WebSite",
-    name: BRAND_NAME,
-    description: BRAND_SHORT_DESCRIPTION,
+    "@id": WEBSITE_ID,
+    name: SEO_BRAND_NAME,
+    alternateName: SEO_BRAND_ALTERNATE_NAME,
+    description: SEO_BRAND_DESCRIPTION,
     url: SEO_ORIGIN,
+    inLanguage: "en-IN",
+    publisher: { "@id": ORGANIZATION_ID },
   };
 }
 
@@ -58,6 +68,26 @@ export function getBreadcrumbListJsonLd(items: { name: string; path?: string }[]
       position: index + 1,
       name: item.name,
       ...(item.path ? { item: `${origin}${item.path}` } : {}),
+    })),
+  };
+}
+
+/**
+ * SEO & GEO V1 — ItemList JSON-LD for a page that visibly lists records
+ * (the A–Z career index). `items` must be exactly the links the page shows,
+ * in the order it shows them.
+ */
+export function getItemListJsonLd(name: string, items: { name: string; path: string }[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name,
+    numberOfItems: items.length,
+    itemListElement: items.map((item, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: item.name,
+      url: `${SEO_ORIGIN}${item.path}`,
     })),
   };
 }

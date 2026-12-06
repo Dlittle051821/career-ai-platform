@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
+import { unstable_rethrow } from "next/navigation";
 import { SEO_ORIGIN } from "@/config/seo";
-import { getCareerOptionsForComparison } from "@/lib/supabase/careers";
+import { getCareerSitemapEntries } from "@/lib/supabase/careers";
 import { getPublishedUniversitySlugsForSitemap } from "@/lib/supabase/education/universities";
 import { getPublishedCourseSlugPairsForSitemap } from "@/lib/supabase/education/courses";
 
@@ -29,6 +30,8 @@ const STATIC_ENTRIES: StaticEntry[] = [
   // Primary discovery/service entry points.
   { path: "/career-discovery", changeFrequency: "weekly", priority: 0.8 },
   { path: "/careers", changeFrequency: "weekly", priority: 0.8 },
+  // SEO & GEO V1 — the A–Z index: one page of plain links to every career profile.
+  { path: "/careers/a-z", changeFrequency: "weekly", priority: 0.6 },
   { path: "/courses", changeFrequency: "weekly", priority: 0.8 },
   { path: "/universities", changeFrequency: "weekly", priority: 0.8 },
 
@@ -65,36 +68,71 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority,
   }));
 
-  // Reuses getCareerOptionsForComparison() as-is — already the exact
-  // "every career, slug + title" query the public /compare picker calls,
-  // and the careers table has no draft/publication-status concept at all
-  // (see src/lib/supabase/careers.ts), so every row it returns is already
-  // legitimately public. No new career-specific query was written for this.
-  const [careerOptions, universityEntries, courseEntries] = await Promise.all([
-    getCareerOptionsForComparison(),
-    getPublishedUniversitySlugsForSitemap(),
-    getPublishedCourseSlugPairsForSitemap(),
+  // SEO & GEO V1 — each source is read on its own and a failure in one
+  // (a thrown error as well as a returned one) leaves the others in place:
+  // the sitemap is still served, shorter, instead of answering with an error.
+  const [careerEntries, universityEntries, courseEntries] = await Promise.all([
+    safely(getCareerSitemapEntries),
+    // University Discovery V3 keeps institution and course records behind
+    // Verified access, and the sitemap is generated without a signed-in
+    // visitor, so these two lists are empty by design today. Their pages
+    // show a locked preview with a noindex tag to anyone without access,
+    // and such pages do not belong in a sitemap. If that access rule is
+    // ever changed, the published records appear here with no further work.
+    safely(getPublishedUniversitySlugsForSitemap),
+    safely(getPublishedCourseSlugPairsForSitemap),
   ]);
 
-  const careerUrls: MetadataRoute.Sitemap = careerOptions.map(({ slug }) => ({
-    url: `${SEO_ORIGIN}/careers/${slug}`,
-    changeFrequency: "monthly",
-    priority: 0.6,
-  }));
+  // lastModified is the career row's own updated_at (a real change time).
+  // It is left out when the value is missing or unreadable, never guessed.
+  const careerUrls: MetadataRoute.Sitemap = careerEntries.map(({ slug, updatedAt }) => {
+    const lastModified = toValidDate(updatedAt);
+    return {
+      url: `${SEO_ORIGIN}/careers/${slug}`,
+      ...(lastModified ? { lastModified } : {}),
+      changeFrequency: "monthly",
+      priority: 0.6,
+    };
+  });
 
   const universityUrls: MetadataRoute.Sitemap = universityEntries.map(({ slug, lastVerifiedAt }) => ({
     url: `${SEO_ORIGIN}/universities/${slug}`,
-    ...(lastVerifiedAt ? { lastModified: new Date(lastVerifiedAt) } : {}),
+    ...(toValidDate(lastVerifiedAt) ? { lastModified: toValidDate(lastVerifiedAt)! } : {}),
     changeFrequency: "monthly",
     priority: 0.6,
   }));
 
   const courseUrls: MetadataRoute.Sitemap = courseEntries.map(({ universitySlug, courseSlug, lastVerifiedAt }) => ({
     url: `${SEO_ORIGIN}/courses/${universitySlug}/${courseSlug}`,
-    ...(lastVerifiedAt ? { lastModified: new Date(lastVerifiedAt) } : {}),
+    ...(toValidDate(lastVerifiedAt) ? { lastModified: toValidDate(lastVerifiedAt)! } : {}),
     changeFrequency: "monthly",
     priority: 0.5,
   }));
 
-  return [...staticUrls, ...careerUrls, ...universityUrls, ...courseUrls];
+  // One entry per URL, even if a source ever returns a repeat.
+  const seen = new Set<string>();
+  return [...staticUrls, ...careerUrls, ...universityUrls, ...courseUrls].filter((entry) => {
+    if (seen.has(entry.url)) return false;
+    seen.add(entry.url);
+    return true;
+  });
+}
+
+async function safely<T>(read: () => Promise<T[]>): Promise<T[]> {
+  try {
+    return await read();
+  } catch (error) {
+    // Next.js signals "render this route per request" by throwing from cookies().
+    // That signal must pass through untouched, or the sitemap would be frozen
+    // at build time without any database-backed pages.
+    unstable_rethrow(error);
+    console.error("[sitemap] a source could not be read; continuing without it:", error);
+    return [];
+  }
+}
+
+function toValidDate(value: string | null | undefined): Date | null {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
 }

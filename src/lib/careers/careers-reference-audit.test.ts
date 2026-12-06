@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import path from "node:path";
+import { careersListSearchIdentity } from "@/lib/seo/careers-list-metadata";
 
 /**
  * UX10-C01 "Career Explorer" — static source-text audit, same
@@ -143,8 +144,14 @@ describe("UX10-C01 — real data-fetching usage in page.tsx", () => {
   });
 
   it("canonical metadata still points at the clean /careers URL regardless of filters", () => {
+    // SEO & GEO V1: the page now asks careersListSearchIdentity() for its canonical
+    // address. Filtered and searched views must still resolve to the clean /careers URL.
     const source = stripComments(PAGE_SOURCE);
-    expect(source).toMatch(/publicPageMetadata\(\s*"\/careers"/);
+    expect(source).toMatch(/careersListSearchIdentity\(await searchParams\)/);
+    expect(source).toMatch(/publicPageMetadata\(path, title, description\)/);
+    for (const params of [{ family: "engineering" }, { industry: "maritime" }, { tag: "outdoors" }, { q: "engineer" }, { family: "engineering", page: "3" }]) {
+      expect(careersListSearchIdentity(params).path, JSON.stringify(params)).toBe("/careers");
+    }
   });
 
   it("no explicit grid-row/-column pin on the results/insights children (the grid-placement-inversion bug fixed this milestone must not come back)", () => {
