@@ -28,6 +28,7 @@
 
 import { revealInRow } from "./chip-scroll";
 import { openingClock } from "./opening";
+import { refreshScrollY, scrollYNow, trackScrollY } from "./scroll-y"; // Platform Enhancement V1.0
 import { stageModeFor } from "./stage"; // V5.4
 import { HERO_BLEED } from "@/lib/home/v4/images"; // V5.4: path only
 
@@ -208,6 +209,11 @@ export function startV4Engine(root: HTMLElement, options: V4EngineOptions = {}):
   const feb = need(q<SVGFEGaussianBlurElement>("[data-nw4-n-blur]"), "N blur");
   const sheen = need(q<SVGRectElement>("[data-nw4-n-sheen]"), "N sheen");
   const glow = need(q<HTMLElement>("[data-nw4-glow]"), "glow");
+  // Platform Enhancement V1.0: the glow is positioned by transform from the stage origin (see draw()).
+  const glowLeft = glow.style.left;
+  const glowTop = glow.style.top;
+  glow.style.left = "0px";
+  glow.style.top = "0px";
   const heroPhoto = need(q<HTMLElement>("[data-nw4-hero-photo]"), "hero photo");
   const heroPhotoInner = need(heroPhoto.firstElementChild as HTMLElement | null, "hero photo inner");
   // optional: the hero scene continued beyond the stage (behind it), so letterbox bands show sky, not black
@@ -267,11 +273,19 @@ export function startV4Engine(root: HTMLElement, options: V4EngineOptions = {}):
     /* storage unavailable (privacy mode) — play the intro */
   }
 
+  // Platform Enhancement V1.0: the header fade variable is written on the header elements, not on <html>. A custom
+  // property changed on <html> invalidates the style of every element on the page (~1,570 here) on every frame of
+  // the fade; on the header only the header is restyled. Only header rules read --nw4-nav (v54.css, v4-home.css).
+  const navTargets: HTMLElement[] = Array.from(document.querySelectorAll<HTMLElement>(".v54-header, body > header"));
+  if (navTargets.length === 0) navTargets.push(doc);
+  let navValue: string | null = null;
   const setNav = (p: number) => {
     const v = p >= 0.999 ? "" : p.toFixed(3);
-    if (doc.style.getPropertyValue(NAV_VAR) !== v) {
-      if (v) doc.style.setProperty(NAV_VAR, v);
-      else doc.style.removeProperty(NAV_VAR);
+    if (navValue === v) return;
+    navValue = v;
+    for (const el of navTargets) {
+      if (v) el.style.setProperty(NAV_VAR, v);
+      else el.style.removeProperty(NAV_VAR);
     }
   };
 
@@ -410,9 +424,8 @@ export function startV4Engine(root: HTMLElement, options: V4EngineOptions = {}):
     const fc = ctr(P.form),
       r0 = ctr(P.rest[0]!);
     const gc = { x: lerp(fc.x, r0.x + 120, glide), y: lerp(fc.y, r0.y + 60, glide) };
-    glow.style.left = `${gc.x}px`;
-    glow.style.top = `${gc.y}px`;
-    glow.style.transform = `scale(${lerp(1, 0.7, glide)})`;
+    // Platform Enhancement V1.0: moved with transform (compositor) instead of left/top (layout + layout shift).
+    glow.style.transform = `translate(${gc.x}px, ${gc.y}px) scale(${lerp(1, 0.7, glide)})`;
     const photoP = reduced ? 1 : EOUT(win(im, INTRO.photo[0], INTRO.photo[1]));
     heroPhoto.style.opacity = String(photoP);
     heroPhotoInner.style.transform = `scale(${lerp(1.1, 1, reduced ? 1 : EOUT(win(im, INTRO.photoScale[0], INTRO.photoScale[1])))})`;
@@ -642,12 +655,12 @@ export function startV4Engine(root: HTMLElement, options: V4EngineOptions = {}):
       if (base) base.style.transform = bleedTransform(1);
     }
     scroller.style.height = `${(TOTAL + 1) * vh}px`;
-    scrollerTop = scroller.getBoundingClientRect().top + window.scrollY;
+    scrollerTop = scroller.getBoundingClientRect().top + refreshScrollY();
     dirty = true;
   }
 
   function scrollUnits() {
-    return Math.max(0, window.scrollY - scrollerTop) / vh;
+    return Math.max(0, scrollYNow() - scrollerTop) / vh; // cached: no forced layout inside the frame loop
   }
 
   let last = performance.now();
@@ -765,6 +778,7 @@ export function startV4Engine(root: HTMLElement, options: V4EngineOptions = {}):
     wake();
   };
   root.addEventListener("focusin", onFocusIn);
+  const stopScrollY = trackScrollY(); // registered before onScroll so the cache is current when onScroll runs
   window.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("resize", onResize);
   mql.addEventListener("change", onMotion);
@@ -816,7 +830,12 @@ export function startV4Engine(root: HTMLElement, options: V4EngineOptions = {}):
     root.removeEventListener("focusin", onFocusIn);
     for (const [b, h] of swHandlers) b.removeEventListener("click", h);
     for (const [a, h] of goHandlers) a.removeEventListener("click", h);
+    stopScrollY();
+    for (const el of navTargets) el.style.removeProperty(NAV_VAR);
     doc.style.removeProperty(NAV_VAR);
+    glow.style.removeProperty("transform");
+    glow.style.left = glowLeft;
+    glow.style.top = glowTop;
     doc.style.removeProperty(HX_VAR);
     doc.style.removeProperty(HY_VAR);
     doc.style.removeProperty(HZ_VAR);

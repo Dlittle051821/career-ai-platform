@@ -48,6 +48,7 @@ import {
   type V54Pathway,
   type V54Waypoint,
 } from "./config";
+import { refreshScrollY, scrollYNow, trackScrollY } from "./scroll-y"; // Platform Enhancement V1.0
 
 export type V54State = "intro" | "questions-emerge" | "thoughts-in-motion" | "clarity-transition" | "scroll-story";
 export const V54_STATES: readonly V54State[] = ["intro", "questions-emerge", "thoughts-in-motion", "clarity-transition", "scroll-story"];
@@ -385,6 +386,7 @@ export function startThoughtMotion(root: HTMLElement, options: { capture?: boole
   const sticky = root.querySelector<HTMLElement>("[data-nw4-sticky]");
   const scroller = root.querySelector<HTMLElement>("[data-nw4-scroller]");
   if (!sticky || !scroller) return () => {};
+  const stopScrollY = trackScrollY();
   const els = new Map<string, HTMLElement>();
   root.querySelectorAll<HTMLElement>("[data-v54-card]").forEach((el) => els.set(el.dataset.v54Card!, el));
   const fades = Array.from(root.querySelectorAll<HTMLElement>("[data-v54-fade]"));
@@ -425,7 +427,7 @@ export function startThoughtMotion(root: HTMLElement, options: { capture?: boole
     vh = flow ? window.innerHeight : sticky!.clientHeight || window.innerHeight;
     mode = flow ? "m" : stageModeFor(window.innerWidth, vh); // V5.4: same stage rule as the engine adapter
     list = cardsFor(mode);
-    scrollerTop = scroller!.getBoundingClientRect().top + window.scrollY;
+    scrollerTop = scroller!.getBoundingClientRect().top + refreshScrollY();
     root.dataset.v54Mode = mode;
     // header scale: unlike the V4 capsule (never smaller than native), the V5 navigation is part of the
     // approved composition, so it follows the stage both ways (clamped for legibility)
@@ -447,7 +449,7 @@ export function startThoughtMotion(root: HTMLElement, options: { capture?: boole
     for (const [id, el] of els) el.style.display = list.some((l) => l.card.id === id) ? "" : "none";
   }
 
-  const scrollUnits = () => (flow ? 0 : Math.max(0, window.scrollY - scrollerTop) / vh);
+  const scrollUnits = () => (flow ? 0 : Math.max(0, scrollYNow() - scrollerTop) / vh); // cached: no forced layout
 
   function draw() {
     const c = clarityProgress(sS);
@@ -584,6 +586,7 @@ export function startThoughtMotion(root: HTMLElement, options: { capture?: boole
     running = false;
     if (raf) cancelAnimationFrame(raf);
     window.removeEventListener("scroll", onScroll);
+    stopScrollY();
     window.removeEventListener("pointermove", onPointer);
     window.removeEventListener("resize", onResize);
     window.removeEventListener("orientationchange", onResize);
