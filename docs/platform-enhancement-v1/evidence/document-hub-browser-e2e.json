@@ -1,0 +1,392 @@
+[
+  {
+    "name": "Studio shows the Complete your documents prompt",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Prompt count comes from the database (0 of 4)",
+    "ok": true,
+    "detail": "0 of 4 required documents submitted"
+  },
+  {
+    "name": "Sidebar has Documents",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Sidebar shows Payments (renamed) not Documents & Payments",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Hub heading",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Summary shows first-review progress",
+    "ok": true,
+    "detail": "0 of 4 documents for your first counselling review submitted"
+  },
+  {
+    "name": "Uploads open (scanner heartbeat present)",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Checklist groups by stage with database items",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Checklist does not ask for Master's transcripts",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Renamed text file refused before upload",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Valid PDF passes the three checks",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "After upload: Submitted + security check running, no preview yet",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Database: one version, pending, in quarantine, random path",
+    "ok": true,
+    "detail": "[{\"scan_status\":\"pending\",\"bucket\":\"document-quarantine\",\"storage_path\":\"6ea49045-42d0-40ca-b687-42a6fc53adf1/371a2d20-dee6-4d11-9c0d-0fec7a8adfdc\",\"version\":1}]"
+  },
+  {
+    "name": "Scanner worker: clean",
+    "ok": true,
+    "detail": "2026-12-15T10:37:05.050Z cycle: healthy=true clean=1 rejected=0 errors=0"
+  },
+  {
+    "name": "Preview uses a short-lived signed link from storage",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Preview metadata panel (category, status, version, upload)",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Download delivers the file",
+    "ok": true,
+    "detail": "Bachelors-transcript.pdf"
+  },
+  {
+    "name": "No page errors (student desktop)",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Counsellor sees the Document Hub panel for an assigned student",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Mark under review persisted",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Replacement request persisted with the reason",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "No page errors (counsellor)",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Student sees Replacement required with counsellor feedback",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Bell shows an unread notification",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Notification text",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Upload dialog repeats the counsellor's note",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "After replacement: Submitted again",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Version history: v2 current, v1 replaced after feedback",
+    "ok": true,
+    "detail": "2 | Bachelors-transcript-v2.pdf · 15 Dec 2026 | Current | 1 | Bachelors-transcript.pdf · 15 Dec 2026 | Download | Replaced after feedback"
+  },
+  {
+    "name": "EICAR upload rejected by the scanner worker",
+    "ok": true,
+    "detail": "2026-12-15T10:37:13.643Z cycle: healthy=true clean=0 rejected=1 errors=0"
+  },
+  {
+    "name": "Rejected file never shown; CV back to Not uploaded",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "No page errors (student replace)",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Draft recorded with issuer, university, programme, application, uploader",
+    "ok": true,
+    "detail": "{\"visibility\":\"draft\",\"issuer_type\":\"university\",\"issuer_name\":\"Demo Technical University\",\"university_name\":\"Demo Technical University\",\"programme\":\"MSc Data Science\",\"application_id\":\"f0000000-0000-4000-8000-0000000000a1\",\"created_by\":\"c0000000-0000-4000-8000-00000000000c\"}"
+  },
+  {
+    "name": "Student cannot see the draft",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Publish disabled until the recipient is confirmed",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Publishing did not change the application",
+    "ok": true,
+    "detail": "{\"stage\":\"preparing\",\"decision_status\":\"pending\",\"offer_type\":null}"
+  },
+  {
+    "name": "Exactly one admission notification",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "No page errors (counsellor share)",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Bell: 'An admission document is now available in your Document Hub.'",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Offer card: title, university, programme, issuer, shared by Nextwise, offer type",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Related application link",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Filter: Nextwise Reports shows the empty state",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "No page errors (student shared)",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Student B cannot open A's file (API)",
+    "ok": true,
+    "detail": "{\"status\":404,\"body\":{\"code\":\"P0002\",\"message\":\"Document not found.\",\"details\":null,\"hint\":null}}"
+  },
+  {
+    "name": "Unassigned counsellor cannot open A's file (API)",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Student B cannot sign a link for A's file (storage policy)",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Public URL refused (bucket private)",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Expired signed link refused",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Student B's Hub shows nothing shared",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Unassigned counsellor: no Document Hub panel on A's page",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Anonymous visitor redirected to login",
+    "ok": true,
+    "detail": "http://localhost:3010/login?next=%2Fstudio%2Fdocuments"
+  },
+  {
+    "name": "320px: no horizontal overflow",
+    "ok": true,
+    "detail": "overflow 0px"
+  },
+  {
+    "name": "320px: tabs are ≥ 44 px touch targets",
+    "ok": true,
+    "detail": "48,48"
+  },
+  {
+    "name": "320px: phone picker offers Files, Photo Library, Camera",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "320px: preview is full screen with Download and Close",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "320px: page scrolls natively after closing the preview",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "320px: no page errors",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "360px: no horizontal overflow",
+    "ok": true,
+    "detail": "overflow 0px"
+  },
+  {
+    "name": "360px: tabs are ≥ 44 px touch targets",
+    "ok": true,
+    "detail": "48,48"
+  },
+  {
+    "name": "360px: no page errors",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "375px: no horizontal overflow",
+    "ok": true,
+    "detail": "overflow 0px"
+  },
+  {
+    "name": "375px: tabs are ≥ 44 px touch targets",
+    "ok": true,
+    "detail": "48,48"
+  },
+  {
+    "name": "375px: no page errors",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "390px: no horizontal overflow",
+    "ok": true,
+    "detail": "overflow 0px"
+  },
+  {
+    "name": "390px: tabs are ≥ 44 px touch targets",
+    "ok": true,
+    "detail": "48,48"
+  },
+  {
+    "name": "390px: phone picker offers Files, Photo Library, Camera",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "390px: preview is full screen with Download and Close",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "390px: page scrolls natively after closing the preview",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "390px: no page errors",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "430px: no horizontal overflow",
+    "ok": true,
+    "detail": "overflow 0px"
+  },
+  {
+    "name": "430px: tabs are ≥ 44 px touch targets",
+    "ok": true,
+    "detail": "48,48"
+  },
+  {
+    "name": "430px: no page errors",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "440px: no horizontal overflow",
+    "ok": true,
+    "detail": "overflow 0px"
+  },
+  {
+    "name": "440px: tabs are ≥ 44 px touch targets",
+    "ok": true,
+    "detail": "48,48"
+  },
+  {
+    "name": "440px: no page errors",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Reduced motion: Hub animations off",
+    "ok": true,
+    "detail": "none"
+  },
+  {
+    "name": "Dialog moves focus to Close",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Focus stays inside the dialog",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Escape returns focus to the opener",
+    "ok": true,
+    "detail": ""
+  }
+]

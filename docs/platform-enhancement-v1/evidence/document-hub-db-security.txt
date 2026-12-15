@@ -1,0 +1,175 @@
+PASS [hijack] on 0001-0022 the assigned counsellor CAN repoint their caseload row at another student — accepted
+PASS [hijack] 0027 applies twice without error
+PASS [hijack] after 0027 the repoint is refused — The student on a caseload record cannot be changed.
+PASS [hijack] even an admin cannot repoint a caseload row — The student on a caseload record cannot be changed.
+PASS [grants] 32 document types, 9 shared by staff — {"n":32,"s":9}
+PASS [grants] a signed-in user cannot read student_documents directly — permission denied for table student_documents
+PASS [grants] a signed-in user cannot read document_files directly — permission denied for table document_files
+PASS [grants] a signed-in user cannot read shared_documents directly — permission denied for table shared_documents
+PASS [grants] a signed-in user cannot read student_notifications directly — permission denied for table student_notifications
+PASS [grants] a signed-in user cannot read document_events directly — permission denied for table document_events
+PASS [grants] a signed-in user cannot read document_upload_intents directly — permission denied for table document_upload_intents
+PASS [grants] a signed-in user cannot insert a document row directly — permission denied for table student_documents
+PASS [grants] anonymous callers cannot call the Hub — permission denied for function document_hub_get_mine
+PASS [grants] anonymous callers see no stored objects — accepted
+PASS [grants] a signed-in user cannot send a scanner heartbeat — permission denied for function document_hub_scanner_heartbeat
+PASS [grants] even an admin cannot report scan results — permission denied for function document_hub_scanner_complete
+PASS [grants] both document buckets are private
+PASS [checklist] first review: Class 10, Class 12 marksheets, Bachelor's transcripts, CV — first_review:class_10_marksheet,first_review:class_12_marksheet,first_review:bachelors_transcript,first_review:cv,applications:passport,applications:class_10_certificate,applications:class_12_certificate,applications:english_test,applications:sop,applications:motivation_letter,applications:recommendation_letter,applications:aps_certificate,applications:university_form@app,later:german_certificate,optional:additional_qualification,optional:other_language,optional:portfolio,optional:work_experience,optional:other_application_document
+PASS [checklist] no Master's transcripts for a Bachelor's student
+PASS [checklist] no Bachelor's degree certificate while the degree is ongoing
+PASS [checklist] passport only at the applications stage (not first review)
+PASS [checklist] German destination: APS certificate and motivation letter
+PASS [checklist] Master's intended (from the application's course): recommendation letters
+PASS [checklist] one university form per application in progress
+PASS [checklist] the university form line names the university — Demo Technical University
+PASS [checklist] a student with no education recorded is not asked for marksheets — passport,english_test,sop,university_form,additional_qualification,other_language,portfolio,other_application_document
+PASS [checklist] staff can add a requirement (portfolio moves to first review) — first_review:class_10_marksheet:rule,first_review:class_12_marksheet:rule,first_review:bachelors_transcript:rule,first_review:portfolio:staff,applications:passport:rule,applications:class_10_certificate:rule,applications:class_12_certificate:rule,applications:english_test:rule,applications:sop:rule,applications:motivation_letter:rule,applications:recommendation_letter:rule,applications:aps_certificate:rule,applications:university_form:rule,later:german_certificate:rule,optional:additional_qualification:rule,optional:other_language:rule,optional:work_experience:rule,optional:other_application_document:rule
+PASS [checklist] staff can waive a requirement (CV removed)
+PASS [checklist] removing the staff rows restores the rule-based checklist
+PASS [checklist] an unassigned counsellor cannot change a student's checklist — Student not found.
+PASS [checklist] a student cannot change their own checklist through staff functions — Student not found.
+PASS [checklist] a requirement cannot point at another student's application — That application belongs to a different student.
+PASS [gate] closed by default (uploads_enabled = false) — Document uploads are not open yet.
+PASS [gate] a counsellor cannot enable uploads — Only an admin can change this setting.
+PASS [gate] an admin can enable uploads — {"uploads_open":false,"uploads_enabled":true}
+PASS [gate] enabled but no scanner heartbeat: still closed — Document uploads are not open yet.
+PASS [gate] stale heartbeat (11 min): closed — Document uploads are not open yet.
+PASS [gate] fresh heartbeat: open — accepted
+PASS [gate] the student page reports uploads_open
+PASS [validation] extension must match the type — The file extension does not match its type.
+PASS [validation] renamed file: .pdf declared as PNG — The file extension does not match its type.
+PASS [validation] SVG refused — This file type is not accepted. Upload a PDF, JPEG or PNG.
+PASS [validation] HTML refused — This file type is not accepted. Upload a PDF, JPEG or PNG.
+PASS [validation] oversized (25 MB + 1) refused — The file is larger than the 25.0 MB limit.
+PASS [validation] empty file refused — The file is empty.
+PASS [validation] a document not on the checklist is refused — This document is not on your checklist.
+PASS [validation] a staff-only type is refused for students — This document type cannot be uploaded here.
+PASS [validation] english test requires choosing IELTS/TOEFL/PTE… — Choose which kind of document this is.
+PASS [validation] unknown english test variant refused — Choose which kind of document this is.
+PASS [validation] slot beyond the allowed number refused — Invalid document slot.
+PASS [validation] another student's application refused — This document is not on your checklist.
+PASS [validation] valid upload with variant accepted (upper-case extension) — accepted
+PASS [validation] retrying the same request returns the same reservation (no duplicate)
+PASS [validation] storage path contains no name or personal data — 2dc48348-b766-4f39-b037-c6f0d867cb74/da31f8f6-7acc-4b94-b8f2-5412c7a62f22
+PASS [storage] a student cannot upload to a path they did not reserve — new row violates row-level security policy for table "objects"
+PASS [storage] another student cannot upload into A's reserved path — new row violates row-level security policy for table "objects"
+PASS [storage] anonymous upload refused — new row violates row-level security policy for table "objects"
+PASS [storage] nobody can upload straight into the clean bucket — new row violates row-level security policy for table "objects"
+PASS [storage] the student can upload into their own reserved path — accepted
+PASS [storage] the same path cannot be written twice (no overwrite) — duplicate key value violates unique constraint "objects_bucket_id_name_key"
+PASS [storage] a student cannot modify a stored object — accepted
+PASS [storage] a student cannot delete a stored object — accepted
+PASS [storage] quarantined files are not readable, even by their uploader
+PASS [access] finalise refuses a stored file whose size differs from the request — The stored file does not match the upload request. Please upload it again.
+PASS [access] finalise refuses when no file arrived — The file has not arrived yet. Please upload it again.
+PASS [access] another student cannot finalise A's upload — Upload not found.
+PASS [access] finalise records the file, pending scan — accepted
+PASS [access] finalise retry is idempotent (same file, one version)
+PASS [access] document is Submitted with the new file current
+PASS [access] an unscanned file cannot be opened — Document not found.
+PASS [access] an unscanned file cannot be reviewed — This file has not passed the security check yet.
+PASS [access] scanner marks the file clean and moves it to the private bucket — accepted
+PASS [access] the student (owner) can open the file (RPC) — accepted
+PASS [access] the student (owner) can sign a link for it (storage SELECT policy)
+PASS [access] the assigned counsellor can open the file (RPC) — accepted
+PASS [access] the assigned counsellor can sign a link for it (storage SELECT policy)
+PASS [access] an admin can open the file (RPC) — accepted
+PASS [access] an admin can sign a link for it (storage SELECT policy)
+PASS [access] another student cannot open the file (RPC) — Document not found.
+PASS [access] another student cannot sign a link for it (storage SELECT policy)
+PASS [access] an unassigned counsellor cannot open the file (RPC) — Document not found.
+PASS [access] an unassigned counsellor cannot sign a link for it (storage SELECT policy)
+PASS [access] an inactive counsellor cannot open the file (RPC) — Document not found.
+PASS [access] an inactive counsellor cannot sign a link for it (storage SELECT policy)
+PASS [access] finance cannot open the file (RPC) — Document not found.
+PASS [access] finance cannot sign a link for it (storage SELECT policy)
+PASS [access] anonymous cannot open the file — permission denied for function document_hub_open_file
+PASS [access] unknown and forbidden files give the same answer — Document not found.
+PASS [access] an unassigned counsellor cannot load A's Hub — Student not found.
+PASS [access] an inactive counsellor cannot load their own caseload's Hub — Student not found.
+PASS [access] a student cannot load another student's Hub by passing their id — Student not found.
+PASS [access] finance cannot load a student's Hub — Student not found.
+PASS [access] the assigned counsellor can load A's Hub — accepted
+PASS [access] a counsellor loses access as soon as they are deactivated — Document not found.
+PASS [review] a student cannot review their own document — Document not found.
+PASS [review] an unassigned counsellor cannot review — Document not found.
+PASS [review] submitted → under review — accepted
+PASS [review] under review → under review refused — That status change is not allowed.
+PASS [review] staff cannot set Submitted — That status change is not allowed.
+PASS [review] replacement request needs a real reason (≥10 chars) — Explain what the student should change (10–1000 characters).
+PASS [review] a stale file id is refused (40001) — A newer file was uploaded. Reload and review the current version.
+PASS [review] under review → replacement required, with reason — accepted
+PASS [review] replacement required → accepted refused (needs a new upload) — That status change is not allowed.
+PASS [review] the student sees the feedback on the card
+PASS [review] the student is notified once, with a Hub link (no storage URL) — [{"id":"db168380-04fa-425d-a7c4-1d79e2815f7b","body":"Your Nextwise counsellor has asked for an updated file. Open your Document Hub to see the note.","kind":"replacement_requested","link":"/studio/documents?doc=6bc7e91f-6a86-4909-aec6-a0e4df2930c5","read":false,"title":"A document needs updating","created_at":"2026-12-15T11:39:56.174631+01:00"}]
+PASS [review] new upload → Submitted, v2 current — accepted
+PASS [review] v1 kept as 'replacement requested' (not deleted)
+PASS [review] no second upload while one is still being scanned — Your last upload for this document is still being checked. Try again in a few minutes.
+PASS [review] scanner rejection restores v1 and the replacement request
+PASS [review] the rejected file is not stored anywhere readable
+PASS [review] a rejected file can never be opened
+PASS [review] the student is told the upload was not accepted
+PASS [review] rejected versions are hidden from the student's history
+PASS [review] submitted → accepted for counselling — accepted
+PASS [review] staff see all three versions with outcomes — 3:current,2:rejected,1:replacement_requested
+PASS [review] staff see the review history (3 decisions)
+PASS [review] the student can still open their earlier clean version
+PASS [review] an accepted document cannot be replaced by the student — This document has been accepted. Ask your counsellor if it needs to change.
+PASS [review] accepted → replacement required (counsellor reopens) — accepted
+PASS [review] review history cannot be edited
+PASS [review] review history cannot be edited even by the table owner — Document Hub history cannot be changed.
+PASS [expiry] an expired reservation cannot receive a file — new row violates row-level security policy for table "objects"
+PASS [expiry] an expired reservation cannot be finalised — This upload expired. Please upload the file again.
+PASS [expiry] no document was created from the failed upload
+PASS [shared] an admission document needs a university — Choose the university for an admission document.
+PASS [shared] cannot attach another student's application — That application belongs to a different student.
+PASS [shared] university must match the application — The university does not match the selected application.
+PASS [shared] offer type must match the document type — The offer type does not match the document type.
+PASS [shared] a student cannot share documents — Student not found.
+PASS [shared] an unassigned counsellor cannot share with A — Student not found.
+PASS [shared] staff cannot share a student-owned type — Choose a document type that Nextwise shares.
+PASS [shared] draft created — accepted
+PASS [shared] retrying the same share returns the same draft (no duplicate)
+PASS [shared] issuer, university, programme, application, uploader and date are recorded separately
+PASS [shared] staff upload finalised — accepted
+PASS [shared] a draft is invisible to the student
+PASS [shared] cannot publish before the file passes the scan — The file has not passed the security check yet.
+PASS [shared] the student cannot open a draft's file even when clean — Document not found.
+PASS [shared] publishing requires confirming the correct student — Confirm the student who should receive this document.
+PASS [shared] an unassigned counsellor cannot publish — Document not found.
+PASS [shared] published — accepted
+PASS [shared] publishing twice is a no-op
+PASS [shared] the student sees it with issuer, university, programme, offer type and date
+PASS [shared] exactly one notification with the approved admission text — [{"id":"ca582ac3-613f-435c-961f-e701eb366376","body":"An admission document is now available in your Document Hub.","kind":"admission_document","link":"/studio/documents?tab=shared","read":false,"title":"A new document is available","created_at":"2026-12-15T11:39:56.243959+01:00"}]
+PASS [shared] the student can open the published letter — accepted
+PASS [shared] another student cannot open it — Document not found.
+PASS [shared] another student's Hub does not list it
+PASS [shared] publishing an offer letter does not change the application's stage or decision — {"stage":"preparing","decision_status":"pending","offer_type":null}
+PASS [shared] a report uses the general notification text — Your Nextwise team has shared an update in your Document Hub.
+PASS [shared] another student cannot mark A's notifications read
+PASS [shared] the student can mark their notifications read
+PASS [shared] a counsellor cannot withdraw (admin only) — Only an admin can withdraw a shared document.
+PASS [shared] an admin can withdraw with a reason — accepted
+PASS [shared] a withdrawn document can no longer be opened by the student — Document not found.
+PASS [shared] a withdrawn document cannot be re-published — A withdrawn document cannot be published again. Share a new one.
+PASS [audit] event recorded: upload_started
+PASS [audit] event recorded: uploaded
+PASS [audit] event recorded: scan_clean
+PASS [audit] event recorded: scan_rejected
+PASS [audit] event recorded: reviewed
+PASS [audit] event recorded: share_drafted
+PASS [audit] event recorded: share_uploaded
+PASS [audit] event recorded: published
+PASS [audit] event recorded: withdrawn
+PASS [audit] event recorded: file_opened
+PASS [audit] event recorded: requirement_set
+PASS [audit] no file names in the audit trail
+PASS [audit] staff access to files is recorded
+PASS [audit] events cannot be deleted, even by the table owner — Document Hub history cannot be changed.
+PASS [rollback] rollback refuses while stored files exist — Rollback refused: 6 stored document file(s) still exist. Remove them through the Storage API first.
+PASS [rollback] nothing was removed by the refused rollback
+PASS [rollback] empty install: rollback removes all 0027 tables and functions — 0 functions, 0 tables
+PASS [rollback] rollback keeps the caseload guard
+PASS [rollback] 0027 re-applies after rollback
+174 passed, 0 failed, 174 checks
