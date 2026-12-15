@@ -125,6 +125,13 @@ export const ADMIN_PERMISSIONS = [
   // docs/application-documents-guide.md's "Least-privilege document access
   // (M17-v3)" section for the full decision and reasoning.
   "application-documents:read",
+  // Document Hub V1.0 (0027) — the student-level Document Hub. Separate narrow permissions in the same convention
+  // as "application-documents:*". Granted to admin and counsellor only (super_admin via ADMIN_PERMISSIONS) — never
+  // finance, analyst or content_editor. The database decides access per student (admin, or the ACTIVE counsellor
+  // assigned on the student's caseload); these only control what the staff UI offers.
+  "student-documents:read",
+  "student-documents:review",
+  "student-documents:share",
   // Milestone 18 — Counsellor Application Processing Workspace. Its own
   // narrow write permission rather than reusing the broader
   // "applications:write" (task's own explicit instruction: "Do NOT use
@@ -270,6 +277,9 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
     "recommendation-readiness:write",
     // Milestone 17 (v3) — admin gets read-only application-document access.
     "application-documents:read",
+    "student-documents:read",
+    "student-documents:review",
+    "student-documents:share",
     // Milestone 18 — admin gets full document review + notes + checklist
     // access. RLS (0020 PART 2/4/5) additionally scopes admin to every
     // application regardless — no assignment restriction, matching
@@ -334,6 +344,9 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
     // scopes that regardless of this permission map, same "app permission is
     // UX, RLS is the boundary" split as every other module here).
     "application-documents:read",
+    "student-documents:read",
+    "student-documents:review",
+    "student-documents:share",
     // Milestone 18 — counsellors review documents, write internal notes, and
     // toggle checklist items only for their OWN assigned applications; RLS
     // (0020 PART 2/4/5, reusing 0018 PART 2's exact

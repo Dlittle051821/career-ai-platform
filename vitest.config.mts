@@ -402,6 +402,7 @@ export default defineConfig({
       "src/lib/career-intelligence/**/*.test.ts",
       // V5.6.2 public launch
       "src/lib/launch/**/*.test.ts",
+      "src/lib/document-hub/**/*.test.ts",
     ],
   },
 });

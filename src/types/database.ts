@@ -1753,6 +1753,65 @@ export interface Database {
     // and src/lib/admin/audit.ts). Args/Returns here match its SQL
     // signature exactly.
     Functions: {
+      // Document Hub V1.0 (supabase/migrations-proposed/document-hub-v1/0027). JSON results are parsed and
+      // narrowed in src/lib/supabase/document-hub.ts.
+      document_hub_get_mine: { Args: Record<string, never>; Returns: Json };
+      document_hub_create_my_upload: {
+        Args: {
+          p_document_type: string;
+          p_application_id: string | null;
+          p_slot: number;
+          p_variant: string | null;
+          p_file_name: string;
+          p_mime: string;
+          p_size: number;
+          p_request_key: string;
+        };
+        Returns: Json;
+      };
+      document_hub_finalise_my_upload: { Args: { p_intent_id: string }; Returns: Json };
+      document_hub_open_file: { Args: { p_file_id: string }; Returns: Json };
+      document_hub_mark_notifications_read: { Args: { p_ids: string[] | null }; Returns: number };
+      document_hub_staff_get: { Args: { p_student: string }; Returns: Json };
+      document_hub_staff_review: {
+        Args: { p_document_id: string; p_file_id: string; p_to_status: string; p_message: string | null };
+        Returns: Json;
+      };
+      document_hub_staff_set_requirement: {
+        Args: {
+          p_student: string;
+          p_document_type: string;
+          p_application_id: string | null;
+          p_stage: string;
+          p_mode: string;
+          p_note: string | null;
+        };
+        Returns: string;
+      };
+      document_hub_staff_remove_requirement: { Args: { p_requirement_id: string }; Returns: undefined };
+      document_hub_staff_create_share: {
+        Args: {
+          p_student: string;
+          p_document_type: string;
+          p_title: string;
+          p_issuer_type: string;
+          p_issuer_name: string;
+          p_university_id: string | null;
+          p_application_id: string | null;
+          p_programme: string | null;
+          p_offer_type: string | null;
+          p_note: string | null;
+          p_file_name: string;
+          p_mime: string;
+          p_size: number;
+          p_idempotency_key: string;
+        };
+        Returns: Json;
+      };
+      document_hub_staff_finalise_share_upload: { Args: { p_intent_id: string }; Returns: Json };
+      document_hub_staff_publish: { Args: { p_shared_document_id: string; p_confirm_student: string }; Returns: Json };
+      document_hub_staff_withdraw: { Args: { p_shared_document_id: string; p_reason: string }; Returns: undefined };
+      document_hub_admin_set_uploads: { Args: { p_enabled: boolean }; Returns: Json };
       record_admin_audit_log: {
         Args: {
           p_action: string;

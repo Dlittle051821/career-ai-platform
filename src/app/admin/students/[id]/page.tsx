@@ -1,3 +1,4 @@
+import { StaffDocumentsSection } from "@/components/document-hub/StaffDocumentsSection";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -297,6 +298,9 @@ export default async function StudentDetailPage({ params }: StudentDetailPagePro
           )}
         </Card>
       ) : null}
+
+      {/* Document Hub V1.0 — renders nothing unless the Hub is on and the database grants this staff member access */}
+      <StaffDocumentsSection role={admin?.role} studentId={id} studentName={student.fullName ?? student.email ?? "Student"} applications={student.applications} />
 
       <Card>
         <h2 className="text-base font-semibold text-primary">Internal notes</h2>

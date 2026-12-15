@@ -1,0 +1,11 @@
+/* Document Hub V1.0 — the approved prototype's motion: short, transform/opacity only, off for reduced motion. */
+@keyframes dh-fade { from { opacity: 0 } to { opacity: 1 } }
+@keyframes dh-rise { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
+@keyframes dh-sheet { from { opacity: 0; transform: translateY(24px) } to { opacity: 1; transform: none } }
+@keyframes dh-ring { 0%,100% { transform: rotate(0) } 20% { transform: rotate(14deg) } 40% { transform: rotate(-10deg) } 60% { transform: rotate(6deg) } 80% { transform: rotate(-3deg) } }
+.dh-fade { animation: dh-fade .18s ease-out both }
+.dh-rise { animation: dh-rise .22s ease-out both }
+.dh-sheet { animation: dh-sheet .24s cubic-bezier(.2,.8,.2,1) both }
+.dh-toast { animation: dh-rise .2s ease-out both }
+.dh-ring { animation: dh-ring .9s ease-in-out 2; transform-origin: 50% 10% }
+@media (prefers-reduced-motion: reduce) { .dh-fade, .dh-rise, .dh-sheet, .dh-toast, .dh-ring { animation: none } }

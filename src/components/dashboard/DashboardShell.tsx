@@ -9,6 +9,7 @@ import {
   CalendarHeart,
   ChevronDown,
   ClipboardList,
+  FolderOpen,
   GraduationCap,
   LayoutDashboard,
   LayoutGrid,
@@ -26,6 +27,8 @@ import { Logo } from "@/components/navigation/Logo";
 import { MobileTabBar } from "@/components/dashboard/MobileTabBar";
 import { logout } from "@/lib/supabase/actions";
 import { cn } from "@/lib/utils";
+import { studentDocumentHubEnabled } from "@/lib/document-hub/feature";
+import { DocumentNotificationBell } from "@/components/document-hub/DocumentNotificationBell";
 
 interface NavItem {
   label: string;
@@ -63,8 +66,24 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Settings", href: "/profile", icon: Settings },
 ];
 
+/**
+ * Document Hub V1.0 — when the Hub is switched on (NEXT_PUBLIC_NEXTWISE_DOCUMENT_HUB=on) the sidebar gains
+ * "Documents" (/studio/documents) after Applications, and "Documents & Payments" is shown as "Payments" (same
+ * /payments link) so two entries never both say "Documents". With the Hub off, NAV_ITEMS is used exactly as above.
+ */
+function navItems(): NavItem[] {
+  if (!studentDocumentHubEnabled()) return NAV_ITEMS;
+  const out: NavItem[] = [];
+  for (const item of NAV_ITEMS) {
+    out.push(item.label === "Documents & Payments" ? { ...item, label: "Payments" } : item);
+    if (item.href === "/applications") out.push({ label: "Documents", href: "/studio/documents", icon: FolderOpen });
+  }
+  return out;
+}
+
 function isActive(pathname: string, href: string): boolean {
   if (href === "/dashboard") return pathname === "/dashboard";
+  if (href === "/studio" && pathname.startsWith("/studio/documents")) return false;
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
@@ -72,7 +91,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   return (
     <nav aria-label="Dashboard" className="flex flex-col gap-1">
-      {NAV_ITEMS.map((item) => {
+      {navItems().map((item) => {
         const Icon = item.icon;
         const active = isActive(pathname, item.href);
         return (
@@ -295,13 +314,17 @@ export function DashboardShell({
           </form>
 
           <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-3">
-            <Link
-              href="/payments"
-              aria-label="Notifications"
-              className="flex h-9 w-9 items-center justify-center rounded-full text-text-soft hover:bg-surface-alt hover:text-primary"
-            >
-              <Bell aria-hidden="true" className="h-[1.1rem] w-[1.1rem]" />
-            </Link>
+            {studentDocumentHubEnabled() ? (
+              <DocumentNotificationBell />
+            ) : (
+              <Link
+                href="/payments"
+                aria-label="Notifications"
+                className="flex h-9 w-9 items-center justify-center rounded-full text-text-soft hover:bg-surface-alt hover:text-primary"
+              >
+                <Bell aria-hidden="true" className="h-[1.1rem] w-[1.1rem]" />
+              </Link>
+            )}
             <UserMenu studentName={studentName} studentEmail={studentEmail} />
           </div>
         </header>

@@ -1,3 +1,4 @@
+import { StaffDocumentsSection } from "@/components/document-hub/StaffDocumentsSection";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
@@ -326,6 +327,9 @@ export default async function CounsellorStudentCasePage({ params }: StudentCaseP
           </LinkButton>
         </div>
       </Card>
+
+      {/* Document Hub V1.0 — renders nothing unless the Hub is on and the database grants this staff member access */}
+      <StaffDocumentsSection role={admin?.role} studentId={studentId} studentName={student.fullName ?? student.email ?? "Student"} applications={student.applications} />
 
       {/* Activity — internal case notes */}
       <Card>

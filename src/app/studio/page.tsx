@@ -34,6 +34,10 @@ import { StudioCareerIntelligencePanel } from "@/components/career-intelligence/
 import { completedSectionKeys, answersFromSnapshot } from "@/lib/career-intelligence/assessment/model";
 import { getCareerIntelligenceAccess } from "@/lib/supabase/career-intelligence-access";
 import { listSavedCareerIds } from "@/lib/supabase/career-explorer";
+import { studentDocumentHubEnabled } from "@/lib/document-hub/feature";
+import { getMyDocumentHub } from "@/lib/supabase/document-hub";
+import { needsAttention, stageProgress } from "@/lib/document-hub/presentation";
+import { StudioDocumentPrompt } from "@/components/document-hub/StudioDocumentPrompt";
 
 export const metadata: Metadata = {
   title: "Studio",
@@ -132,6 +136,11 @@ export default async function StudioHubPage() {
     hasActiveDiscoverySession: Boolean(activeDiscoverySession),
   });
 
+  // Document Hub V1.0: the "Complete your documents" prompt appears once the student has started their profile and
+  // the database checklist has first-review lines for them. A failed lookup simply hides the prompt.
+  const documentHub = studentDocumentHubEnabled() && studentCompletion.status !== "not_started" ? await getMyDocumentHub() : null;
+  const documentProgress = documentHub?.ok ? stageProgress(documentHub.data) : null;
+
   return (
     <div className="mx-auto max-w-4xl space-y-8">
       <div>
@@ -142,6 +151,10 @@ export default async function StudioHubPage() {
           Nextwise runs two independent workspaces. Pick one — you can always switch, and using one never requires the other.
         </p>
       </div>
+
+      {documentHub?.ok && documentProgress && documentProgress.total > 0 ? (
+        <StudioDocumentPrompt done={documentProgress.done} total={documentProgress.total} attention={needsAttention(documentHub.data)} />
+      ) : null}
 
       <div className="grid gap-5 sm:grid-cols-2">
         <Link href="/studio/career" className="group block">
