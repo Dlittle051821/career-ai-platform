@@ -32,3 +32,6 @@ next-env.d.ts
 # UI/UX baseline visual regression output (reference images live in tests/visual/__baseline__)
 /tests/visual/results/
 /tests/visual/report/
+
+# Document Hub scanner bundle (npm run build:scanner) — built on release, never committed
+/dist/document-scanner/

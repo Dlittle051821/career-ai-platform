@@ -133,7 +133,9 @@ function RequirementCard({
       {card.scanning && !job ? (
         <p className="mt-3 flex items-center gap-2 rounded-xl bg-info-light px-3 py-2 text-xs font-medium text-info" data-testid="scan-pending">
           <Clock3 aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-          Received. We&apos;re running a security check before it can be opened — usually a few minutes.
+          {cur && scanIsSlow(cur.uploaded_at)
+            ? "Received and stored safely. The security check is taking longer than usual — you don't need to upload it again; it will open here as soon as the check finishes."
+            : "Received. We're running a security check before it can be opened — usually a few minutes."}
         </p>
       ) : null}
 
@@ -212,6 +214,12 @@ function RequirementCard({
       ) : null}
     </div>
   );
+}
+
+/** A scan still pending 20 minutes after upload means the scanner is delayed or down (uploads close on their own
+ *  after 10 minutes without a heartbeat). The student is told plainly instead of seeing "a few minutes" forever. */
+function scanIsSlow(uploadedAt: string): boolean {
+  return Date.now() - Date.parse(uploadedAt) > 20 * 60 * 1000;
 }
 
 function issuerMark(name: string) {

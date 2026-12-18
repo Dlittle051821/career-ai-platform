@@ -1,0 +1,107 @@
+[
+  {
+    "name": "healthy cycle exits 0 and reports 1 clean, 3 rejected",
+    "ok": true,
+    "detail": "2026-12-17T19:55:27.565Z cycle: healthy=true clean=1 rejected=3 errors=0"
+  },
+  {
+    "name": "clean PDF → clean, moved to student-documents",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "eicar → rejected, never in the clean bucket",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "active → rejected, never in the clean bucket",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "renamed → rejected, never in the clean bucket",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "marked PDF rejected by ClamAV itself (not by the PDF checks)",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "heartbeat recorded",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "health --local OK after a healthy cycle",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "health --remote OK (heartbeat fresh, no stuck files)",
+    "ok": true,
+    "detail": "2026-12-17T19:55:28.910Z OK heartbeat and queue OK"
+  },
+  {
+    "name": "ClamAV down: cycle unhealthy, exit 1",
+    "ok": true,
+    "detail": "2026-12-17T19:55:30.370Z cycle: healthy=false clean=0 rejected=0 errors=0"
+  },
+  {
+    "name": "ClamAV down: no heartbeat sent",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "ClamAV down: file stays pending (not marked clean)",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "ClamAV down: health --local alerts",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "no signature database: clamd does not start, cycle unhealthy, file pending",
+    "ok": true,
+    "detail": "ERROR: Thu Dec 17 20:55:30 2026 -> Can't open file or directory"
+  },
+  {
+    "name": "hanging scan: killed after the timeout, cycle unhealthy, file pending",
+    "ok": true,
+    "detail": "2026-12-17T19:55:41.792Z cycle: healthy=false clean=0 rejected=0 errors=0"
+  },
+  {
+    "name": "download failure: error counted, file pending; other files still processed",
+    "ok": true,
+    "detail": "2026-12-17T19:55:42.365Z cycle: healthy=true clean=1 rejected=0 errors=1"
+  },
+  {
+    "name": "Supabase unreachable: no crash loop, exit 1, nothing changed",
+    "ok": true,
+    "detail": "2026-12-17T19:55:42.871Z cycle failed: TypeError: fetch failed"
+  },
+  {
+    "name": "health --remote alerts when the database is unreachable",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "heartbeat 11 min old: uploads closed (document_hub_uploads_open = false)",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "health --remote alerts on the stale heartbeat",
+    "ok": true,
+    "detail": "2026-12-17T19:56:04.839Z ALERT uploads are enabled but the scanner heartbeat is 11 min old — uploads are closed"
+  },
+  {
+    "name": "missing credentials: clear error, exit 1, key never printed",
+    "ok": true,
+    "detail": ""
+  }
+]

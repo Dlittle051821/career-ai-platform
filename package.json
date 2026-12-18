@@ -18,6 +18,7 @@
     "test": "vitest run",
     "test:db-security": "node --test scripts/security/cc25-counsellor-identity.db.test.mjs scripts/security/cc26-security-closure.db.test.mjs",
     "test:db-document-hub": "node --test scripts/security/document-hub.db.test.mjs",
+    "build:scanner": "esbuild scripts/document-hub/scanner.ts scripts/document-hub/scanner-health.ts --bundle --platform=node --target=node18 --format=esm --outdir=dist/document-scanner --out-extension:.js=.mjs \"--banner:js=import { createRequire } from 'module'; const require = createRequire(import.meta.url);\" --log-level=warning",
     "verify:baseline": "node scripts/baseline/ui-baseline.mjs --check && vitest run src/config/ui-baseline src/config/approved-baseline.test.ts src/components/sections/cc24-ux-and-homepage-guard.test.ts",
     "verify:visual": "playwright test -c playwright.visual.config.ts"
   },
