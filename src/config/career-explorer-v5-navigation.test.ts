@@ -38,7 +38,7 @@ describe("Career Explorer V5 — global navigation (approved, locked)", () => {
     expect(DESTINATION_GROUP.links.map((l) => l.flag)).toEqual(EUROPE_COUNTRIES.map((c) => c.code.toLowerCase()));
   });
 
-  it("Free Tools is one link to the Coming Soon catalogue, not a menu of tools", () => {
+  it("Free Tools is one link to the catalogue, not a menu of tools", () => {
     expect(FREE_TOOLS_NAV_LINK).toMatchObject({ label: "Free Tools", href: "/tools" });
     expect(HEADER_NAV.filter((i) => i.kind === "link").map((i) => (i.kind === "link" ? i.link.href : ""))).toContain("/tools");
     expect(NAV_GROUPS.map((g) => g.id)).not.toContain("tools");

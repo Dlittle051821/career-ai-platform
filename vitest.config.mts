@@ -403,6 +403,7 @@ export default defineConfig({
       // V5.6.2 public launch
       "src/lib/launch/**/*.test.ts",
       "src/lib/document-hub/**/*.test.ts",
+      "src/lib/free-tools/**/*.test.ts",
     ],
   },
 });

@@ -107,6 +107,9 @@ describe("every route in the app is classified on purpose", () => {
     "/compare", "/contact", "/courses", "/courses/compare", "/courses/x/x", "/how-it-works", "/parents",
     "/pricing", "/privacy", "/refund-policy", "/study-europe", "/study-options", "/terms", "/tools", "/tools/x", "/trust",
     "/universities", "/universities/x", "/go/course-search/x", "/go/course-search/provider/x",
+    // Free Tools V1: each tool's page (public like /tools; a tool not switched on redirects to /tools)
+    "/tools/academic-profile", "/tools/application-checklist", "/tools/career-reality-check", "/tools/cv-studio",
+    "/tools/eligibility-precheck", "/tools/scholarships", "/tools/sop-studio", "/tools/study-cost-calculator",
   ]);
 
   it("only the intended public routes are served", () => {

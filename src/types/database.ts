@@ -732,6 +732,34 @@ type EducationSavedItemsRow = {
   created_at: string;
 };
 
+/** NEXTWISE-FREE-TOOLS-V1 (0028) — a reviewed scholarship programme. Amounts and dates only as the official page publishes them. */
+export type FreeToolScholarshipRow = {
+  id: string;
+  slug: string;
+  name: string;
+  provider: string;
+  destination_country: string;
+  degree_levels: string[];
+  fields: string[];
+  nationality_eligibility: string;
+  open_to_indian_nationals: "yes" | "no" | "some" | "check";
+  funding_type: "full" | "partial" | "tuition_waiver" | "stipend" | "one_off";
+  funding_details: string;
+  funding_currency: string | null;
+  application_period: string | null;
+  opens_on: string | null;
+  closes_on: string | null;
+  language_requirements: string | null;
+  restrictions: string | null;
+  official_url: string;
+  source_url: string;
+  last_verified_at: string;
+  verified_by: string;
+  status: "draft" | "published" | "archived";
+  created_at: string;
+  updated_at: string;
+};
+
 type EducationIntakeInterestsRow = {
   id: string;
   student_user_id: string;
@@ -1753,6 +1781,8 @@ export interface Database {
     // and src/lib/admin/audit.ts). Args/Returns here match its SQL
     // signature exactly.
     Functions: {
+      // Free Tools V1 (supabase/migrations-proposed/free-tools-v1/0028): admin review of Scholarship Explorer records.
+      free_tool_scholarship_review: { Args: { p_id: string; p_action: "rechecked" | "publish" | "archive"; p_note?: string | null }; Returns: undefined };
       // Document Hub V1.0 (supabase/migrations-proposed/document-hub-v1/0027). JSON results are parsed and
       // narrowed in src/lib/supabase/document-hub.ts.
       document_hub_get_mine: { Args: Record<string, never>; Returns: Json };
@@ -2800,6 +2830,22 @@ export interface Database {
         Row: { id: string; student_user_id: string; career_id: string; created_at: string };
         Insert: { id?: string; student_user_id: string; career_id: string; created_at?: string };
         Update: { created_at?: string };
+        Relationships: [];
+      };
+
+      /** NEXTWISE-FREE-TOOLS-V1 — a student's saved Free Tools work (supabase/migrations-proposed/free-tools-v1/0028_free_tools_v1.sql). Owner-only RLS. */
+      free_tool_drafts: {
+        Row: { id: string; user_id: string; tool_id: string; title: string; payload: Json; schema_version: number; created_at: string; updated_at: string };
+        Insert: { id?: string; user_id: string; tool_id: string; title: string; payload: Json; schema_version?: number; created_at?: string; updated_at?: string };
+        Update: { title?: string; payload?: Json; schema_version?: number };
+        Relationships: [];
+      };
+
+      /** NEXTWISE-FREE-TOOLS-V1 — reviewed scholarship programmes for the free Scholarship Explorer (0028). Public read of published rows; admin write. */
+      free_tool_scholarships: {
+        Row: FreeToolScholarshipRow;
+        Insert: Omit<FreeToolScholarshipRow, "id" | "created_at" | "updated_at"> & { id?: string };
+        Update: Partial<Omit<FreeToolScholarshipRow, "id" | "created_at" | "updated_at">>;
         Relationships: [];
       };
 

@@ -242,7 +242,7 @@ export const CAREER_OPTIONS_GROUP: NavGroup = {
  * tools themselves live only in src/config/upcoming-tools.ts and are listed
  * nowhere in the navigation — there is no menu of tools to keep in step.
  */
-export const FREE_TOOLS_NAV_LINK: NavLink = { label: "Free Tools", href: FREE_TOOLS_PATH, description: "Planned free tools for students — coming soon." };
+export const FREE_TOOLS_NAV_LINK: NavLink = { label: "Free Tools", href: FREE_TOOLS_PATH, description: "Free tools for students planning study and careers." };
 
 /**
  * The six supported study destinations (src/data/europe-explorer.ts). Each
@@ -331,7 +331,7 @@ export const FOOTER_NAV: Record<string, NavLink[]> = {
     findNav("/compare"),
     findNav("/study-options"),
   ],
-  "Free tools": [{ label: "Free Tools (coming soon)", href: FREE_TOOLS_PATH }],
+  "Free tools": [{ label: "Free Tools", href: FREE_TOOLS_PATH }],
   Nextwise: [
     findNav("/how-it-works"),
     findNav("/pricing"),

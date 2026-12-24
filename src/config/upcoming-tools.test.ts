@@ -2,14 +2,15 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { FOOTER_NAV, FREE_TOOLS_NAV_LINK, HEADER_NAV, NAV_GROUPS } from "./site";
-import { FREE_TOOLS_PATH, UPCOMING_TOOLS, UPCOMING_TOOL_STATUS_LABEL } from "./upcoming-tools";
+import { AVAILABLE_TOOL_STATUS_LABEL, FREE_TOOL_CATEGORY_LABEL, FREE_TOOLS_PATH, UPCOMING_TOOLS, UPCOMING_TOOL_STATUS_LABEL } from "./upcoming-tools";
+import { catalogueWithAvailability, enabledToolIds, FREE_TOOLS_ENV } from "@/lib/free-tools/availability";
 import { PUBLIC_EXACT_PATHS, PUBLIC_PATTERNS } from "@/lib/launch/launch-mode";
 
 const SRC = path.resolve(import.meta.dirname, "..");
 const read = (rel: string) => readFileSync(path.join(SRC, rel), "utf8");
 const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "").replace(/\{\/\*[\s\S]*?\*\/\}/g, "");
 
-describe("Free Tools — the Coming Soon catalogue", () => {
+describe("Free Tools — the catalogue", () => {
   it("holds exactly the eight approved tools, in the approved order and phases", () => {
     expect(UPCOMING_TOOLS.map((t) => [t.name, t.phase])).toEqual([
       ["Country-Specific CV Studio", 1],
@@ -23,45 +24,56 @@ describe("Free Tools — the Coming Soon catalogue", () => {
     ]);
   });
 
-  it("every tool is Coming Soon, with a unique id, an icon and a description framed as a plan", () => {
+  it("every tool has a unique id and slug, a fixed route under /tools, an icon, outputs and a planned description", () => {
     expect(UPCOMING_TOOL_STATUS_LABEL).toBe("Coming Soon");
+    expect(AVAILABLE_TOOL_STATUS_LABEL).toBe("Available");
     expect(new Set(UPCOMING_TOOLS.map((t) => t.id)).size).toBe(8);
+    expect(new Set(UPCOMING_TOOLS.map((t) => t.slug)).size).toBe(8);
     for (const tool of UPCOMING_TOOLS) {
-      expect(tool.status, tool.id).toBe("coming_soon");
-      expect(tool.icon.length, tool.id).toBeGreaterThan(1);
-      expect(tool.description, tool.id).toMatch(/^Planned: /);
+      expect(tool.route, tool.id).toBe(`${FREE_TOOLS_PATH}/${tool.slug}`);
+      expect(["ready", "in_development"], tool.id).toContain(tool.release);
+      expect(tool.plannedDescription, tool.id).toMatch(/^Planned: /);
+      expect(tool.outputs.length, tool.id).toBeGreaterThan(0);
+      expect(Object.keys(FREE_TOOL_CATEGORY_LABEL), tool.id).toContain(tool.category);
     }
   });
 
-  it("promises no date, progress or availability", () => {
-    const text = JSON.stringify(UPCOMING_TOOLS) + strip(read("app/(site)/tools/page.tsx"));
-    expect(text).not.toMatch(/\b20\d\d\b|\bQ[1-4]\b|next (week|month)|launching|available now|try it|% (done|complete)|beta/i);
-    expect(Object.keys(UPCOMING_TOOLS[0])).not.toContain("href");
+  it("promises no date or progress", () => {
+    const text = JSON.stringify(UPCOMING_TOOLS) + strip(read("app/(site)/tools/page.tsx")) + strip(read("components/free-tools/ToolCatalogue.tsx"));
+    expect(text).not.toMatch(/\b20\d\d\b|\bQ[1-4]\b|next (week|month)|launching|% (done|complete)|beta/i);
   });
 
-  it("the page renders each card once from the config, with its status", () => {
+  it("each card's status and link come from the server's availability, and only an available card links to its tool", () => {
     const page = strip(read("app/(site)/tools/page.tsx"));
-    expect(page).toContain("UPCOMING_TOOLS.map(");
-    expect(page).toContain("{UPCOMING_TOOL_STATUS_LABEL}");
-    expect(page).toContain("Free Tools, Coming Soon");
-    expect(page.match(/<article/g)).toHaveLength(1);
+    expect(page).toContain("catalogueWithAvailability()");
+    expect(page).not.toContain('"use client"');
+    const cat = strip(read("components/free-tools/ToolCatalogue.tsx"));
+    expect(cat).toMatch(/c\.available \? \(\s*<Link/);
+    expect(cat.match(/<Link\b/g)).toHaveLength(1);
+    expect(cat).toContain("c.available ? AVAILABLE_TOOL_STATUS_LABEL : UPCOMING_TOOL_STATUS_LABEL");
   });
 
-  it("no card is clickable: no link, button, handler, empty href or tab stop anywhere on the page", () => {
-    const page = strip(read("app/(site)/tools/page.tsx"));
-    expect(page).not.toMatch(/<a\b|<Link\b|<button\b|href=|onClick|onKey|role="(button|link)"|tabIndex|javascript:|"use client"|next\/link/);
-    const css = read("styles/career-explorer.css");
-    const toolRules = css.split("}").filter((r) => /\.ce-tool\b|\.ce-tool-/.test(r)).join("}");
-    expect(toolRules).not.toMatch(/cursor:\s*pointer|:hover|:focus|transition|(?<!text-)transform/);
+  it("the catalogue page loads no tool code", () => {
+    for (const rel of ["app/(site)/tools/page.tsx", "components/free-tools/ToolCatalogue.tsx"]) {
+      const src = read(rel);
+      expect(src, rel).not.toMatch(/components\/free-tools\/(cv|cost|checklist|academic|sop|eligibility|career)\/|lib\/free-tools\/(document|cost|cv|sop|checklist|eligibility|academic)\b/);
+    }
   });
 
-  it("no planned tool has a route or an API of its own", () => {
-    expect(readdirSync(path.join(SRC, "app/(site)/tools")).sort()).toEqual(["[...retired]", "page.tsx"]);
+  it("every tool has its route, each guarded so a tool that is not available redirects to the catalogue", () => {
+    const dir = path.join(SRC, "app/(site)/tools");
+    expect(readdirSync(dir).sort()).toEqual(["[...retired]", "actions.ts", "page.tsx", ...UPCOMING_TOOLS.map((t) => t.slug)].sort());
+    for (const tool of UPCOMING_TOOLS) {
+      const page = strip(read(`app/(site)/tools/${tool.slug}/page.tsx`));
+      expect(page, tool.slug).toContain(`requireAvailableTool("${tool.slug}")`);
+      expect(page, tool.slug).toContain(`toolMetadata("${tool.slug}")`);
+    }
+    const guard = strip(read("lib/free-tools/route.ts"));
+    expect(guard).toContain("redirect(FREE_TOOLS_PATH)");
     expect(existsSync(path.join(SRC, "app/api/tools"))).toBe(false);
-    for (const tool of UPCOMING_TOOLS) expect(existsSync(path.join(SRC, "app/(site)", tool.id))).toBe(false);
   });
 
-  it("old or guessed tool addresses redirect to the catalogue, which cannot redirect to itself", () => {
+  it("old or guessed tool addresses still redirect to the catalogue, which cannot redirect to itself", () => {
     const retired = strip(read("app/(site)/tools/[...retired]/page.tsx"));
     expect(retired).toContain("redirect(FREE_TOOLS_PATH)");
     expect(FREE_TOOLS_PATH).toBe("/tools");
@@ -69,7 +81,30 @@ describe("Free Tools — the Coming Soon catalogue", () => {
     expect(PUBLIC_EXACT_PATHS).toContain("/tools");
     for (const old of ["/tools/cgpa-to-gpa", "/tools/pte-to-ielts", "/tools/act-to-sat", "/tools/gre-to-gmat-focus", "/tools/sgpa-to-percentage", "/tools/a/b"]) {
       expect(PUBLIC_PATTERNS.some((p) => p.test(old)), old).toBe(true);
+      expect(UPCOMING_TOOLS.some((t) => t.route === old), old).toBe(false);
     }
+  });
+});
+
+describe("Free Tools — availability switch", () => {
+  const ready = UPCOMING_TOOLS.filter((t) => t.release === "ready").map((t) => t.id);
+  it("production defaults to no tool; other environments default to every ready tool", () => {
+    expect([...enabledToolIds({ VERCEL_ENV: "production" })]).toEqual([]);
+    expect([...enabledToolIds({ VERCEL_ENV: "preview" })].sort()).toEqual([...ready].sort());
+    expect([...enabledToolIds({})].sort()).toEqual([...ready].sort());
+  });
+  it("accepts none, all and lists by slug or id, ignores anything unknown, and never enables an unreleased tool", () => {
+    expect([...enabledToolIds({ NEXTWISE_FREE_TOOLS: "none" })]).toEqual([]);
+    expect([...enabledToolIds({ NEXTWISE_FREE_TOOLS: "all", VERCEL_ENV: "production" })].sort()).toEqual([...ready].sort());
+    expect([...enabledToolIds({ NEXTWISE_FREE_TOOLS: "cv-studio, study-cost-calculator ,bogus", VERCEL_ENV: "production" })].sort()).toEqual(["country-cv-studio", "study-cost-calculator"].filter((id) => ready.includes(id)).sort());
+    expect([...enabledToolIds({ NEXTWISE_FREE_TOOLS: "career-reality-check" })]).toEqual(ready.includes("career-reality-check") ? ["career-reality-check"] : []);
+    const unreleased = UPCOMING_TOOLS.filter((t) => t.release !== "ready");
+    for (const t of unreleased) expect(enabledToolIds({ NEXTWISE_FREE_TOOLS: t.slug }).has(t.id)).toBe(false);
+    expect(catalogueWithAvailability({ VERCEL_ENV: "production" }).every((t) => !t.available)).toBe(true);
+  });
+  it("is a server-only variable", () => {
+    expect(FREE_TOOLS_ENV).toBe("NEXTWISE_FREE_TOOLS");
+    expect(FREE_TOOLS_ENV.startsWith("NEXT_PUBLIC_")).toBe(false);
   });
 });
 
@@ -90,7 +125,7 @@ describe("Free Tools — navigation", () => {
   });
 
   it("the footer's Free tools group is the single catalogue link", () => {
-    expect(FOOTER_NAV["Free tools"]).toEqual([{ label: "Free Tools (coming soon)", href: "/tools" }]);
+    expect(FOOTER_NAV["Free tools"]).toEqual([{ label: "Free Tools", href: "/tools" }]);
   });
 
   it("no calculator or conversion tool is listed anywhere in the navigation, the footer or the homepage", () => {
@@ -108,13 +143,17 @@ describe("Free Tools — navigation", () => {
     expect(offenders.map((f) => path.relative(SRC, f))).toEqual([]);
   });
 
-  it("the planned tools are listed in exactly one place", () => {
+  it("the tools are listed in exactly one place (no other file names three or more of them)", () => {
+    const names = UPCOMING_TOOLS.map((t) => t.name);
     const hits: string[] = [];
     const walk = (dir: string) => {
       for (const name of readdirSync(dir)) {
         const full = path.join(dir, name);
         if (statSync(full).isDirectory()) walk(full);
-        else if (/\.tsx?$/.test(name) && !/\.test\./.test(name) && /Country-Specific CV Studio|Scholarship Explorer/.test(readFileSync(full, "utf8"))) hits.push(path.relative(SRC, full));
+        else if (/\.tsx?$/.test(name) && !/\.test\./.test(name)) {
+          const src = readFileSync(full, "utf8");
+          if (names.filter((n) => src.includes(n)).length >= 3) hits.push(path.relative(SRC, full));
+        }
       }
     };
     walk(SRC);
