@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export default function CvStudioPage() {
   const tool = requireAvailableTool("cv-studio");
   return (
-    <ToolPage tool={tool} intro="Write your CV once, see it in the format that is usual in your destination country, and download it as a PDF or an editable Word file.">
+    <ToolPage tool={tool}>
       <Suspense fallback={<p className="ft-section ft-muted">Loading the CV Studio…</p>}>
         <CvStudio />
       </Suspense>

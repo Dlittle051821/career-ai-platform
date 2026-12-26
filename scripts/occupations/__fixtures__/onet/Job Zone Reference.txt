@@ -1,0 +1,2 @@
+Job Zone	Name	Experience	Education	Job Training	Examples	SVP Range
+4	Job Zone Four: Considerable Preparation Needed	x	Most of these occupations require a four-year bachelor's degree.	x	x	x

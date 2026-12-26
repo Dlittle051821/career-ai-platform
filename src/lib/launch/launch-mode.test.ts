@@ -110,6 +110,8 @@ describe("every route in the app is classified on purpose", () => {
     // Free Tools V1: each tool's page (public like /tools; a tool not switched on redirects to /tools)
     "/tools/academic-profile", "/tools/application-checklist", "/tools/career-reality-check", "/tools/cv-studio",
     "/tools/eligibility-precheck", "/tools/scholarships", "/tools/sop-studio", "/tools/study-cost-calculator",
+    // NW-FT03: the Study Loan Calculator and the International Grade Converter (same rules as the other tools)
+    "/tools/study-loan-calculator", "/tools/international-grade-converter",
   ]);
 
   it("only the intended public routes are served", () => {

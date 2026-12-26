@@ -144,3 +144,20 @@ export async function readMyNextwiseEducation(): Promise<DraftResult<NextwiseEdu
     })),
   };
 }
+
+/**
+ * NW-FT03 — whether Save to Studio can work in this environment for the
+ * signed-in student: the drafts table must exist (migration 0028). A missing
+ * table (PGRST205 / 42P01) means "unavailable", so the tool does not offer a
+ * save button that can only fail. RLS still decides every row.
+ */
+export async function studioSavingStatus(): Promise<"available" | "unavailable" | "sign_in"> {
+  try {
+    const s = await session();
+    if (!s) return "sign_in";
+    const { error } = await s.supabase.from("free_tool_drafts").select("id").limit(1);
+    return error ? "unavailable" : "available";
+  } catch {
+    return "unavailable";
+  }
+}

@@ -9,7 +9,7 @@ import type { Metadata } from "next";
 import { publicPageMetadata } from "@/config/seo";
 import Link from "next/link";
 import { Section } from "@/components/layout/Section";
-import { PageHero } from "@/components/sections/PageHero";
+import { WorkspaceHeader } from "@/components/layout/WorkspaceHeader";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -113,14 +113,9 @@ async function CoursesPageContent({ searchParams }: CoursesPageProps) {
     return (
       <div className="ud">
         {destination ? null : (
-          <PageHero
-            size="compact"
-            eyebrow="Course Explorer"
-            title="Find courses through official sources."
-            description="Choose a destination and continue on trusted official programme portals."
-          />
+          <WorkspaceHeader id="courses" title="Courses" lead="Choose a destination to continue on its official programme portals." />
         )}
-        <div className={destination ? "ud-wrap ud-section pt-28" : "ud-wrap ud-section"}>
+        <div className={destination ? "ud-wrap ud-section pt-28" : "ud-wrap ud-section"} style={destination ? undefined : { paddingTop: 20 }}>
           <FreeDiscovery kind="courses" destination={destination} resources={trusted?.results ?? []} accessState={access} offer={getVerifiedOffer()} moved={params.moved === "course" || params.moved === "compare" ? params.moved : null} />
         </div>
       </div>
@@ -294,7 +289,7 @@ async function CoursesPageContent({ searchParams }: CoursesPageProps) {
 
   return (
     <>
-    <PageHero size="compact" fadeTo="muted" eyebrow="Course Explorer" title="Browse courses" description="Search and filter a starter dataset of university courses — subject, qualification level, study mode, tuition, and intakes — with a link through to each course's own detail page. Select up to four to compare them side by side." />
+    <WorkspaceHeader id="courses" title="Courses" lead="Select up to four courses to compare them side by side." />
     <Section tone="muted" className="relative overflow-hidden pt-6 sm:pt-6 lg:pt-8">
       <GeometricBackdrop variant="grid" />
 

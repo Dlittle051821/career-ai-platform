@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export default function ApplicationChecklistPage() {
   const tool = requireAvailableTool("application-checklist");
   return (
-    <ToolPage tool={tool} intro="A personalised list of what to prepare, submit and arrange for your destination — every item linked to the official page it comes from — plus the requirements you add from your programme's page.">
+    <ToolPage tool={tool}>
       <Suspense fallback={<p className="ft-section ft-muted">Loading the checklist…</p>}>
         <ChecklistGenerator />
       </Suspense>

@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export default function AcademicProfilePage() {
   const tool = requireAvailableTool("academic-profile");
   return (
-    <ToolPage tool={tool} intro="Keep your qualifications, grades, tests and documents in one structured profile — with every grade on its original scale — and download it as a PDF or Word file.">
+    <ToolPage tool={tool}>
       <Suspense fallback={<p className="ft-section ft-muted">Loading the Academic Profile Builder…</p>}>
         <AcademicProfileBuilder />
       </Suspense>

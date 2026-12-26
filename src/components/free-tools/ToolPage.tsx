@@ -1,36 +1,32 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { PageHero } from "@/components/sections/PageHero";
+import { WorkspaceHeader } from "@/components/layout/WorkspaceHeader";
 import { FREE_TOOLS_PATH, type UpcomingTool } from "@/config/upcoming-tools";
 import "@/styles/free-tools.css";
 
 /**
- * The shared shell of every Free Tool page: the site's own page hero (compact,
- * with breadcrumbs), the free-to-use line, the tool itself, and a plain
- * statement of where the student's information is kept.
+ * The shared shell of every Free Tool page (NW-FT03, functionality first):
+ * a compact workspace header (breadcrumbs and the tool's name), then the tool's
+ * own inputs immediately. Accuracy notices, sources and field help live next
+ * to the fields and results they describe, inside each tool. The plain
+ * statement of where the student's information is kept stays at the foot.
+ *
+ * `intro` is kept for compatibility and, when given, is shown as one short
+ * line under the title (it should state scope, not promote the tool).
  */
 export function ToolPage({ tool, intro, children, dataNote }: { tool: UpcomingTool; intro?: ReactNode; children: ReactNode; dataNote?: ReactNode }) {
   return (
     <>
-      <PageHero
-        size="compact"
-        eyebrow="Free tool"
+      <WorkspaceHeader
+        id={`tool-${tool.slug}`}
         title={tool.name}
-        description={intro ?? tool.description}
+        lead={intro}
         breadcrumbs={[
           { label: "Home", href: "/" },
           { label: "Free Tools", href: FREE_TOOLS_PATH },
           { label: tool.name },
         ]}
-        fadeTo="muted"
-        id={`tool-${tool.slug}`}
-      >
-        <ul className="ft-trust" aria-label="About this tool">
-          <li>Free to use</li>
-          <li>No account needed</li>
-          <li>Download your result</li>
-        </ul>
-      </PageHero>
+      />
       <div className="ft">
         <div className="ft-wrap">{children}</div>
         <div className="ft-wrap">

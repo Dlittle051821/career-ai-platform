@@ -94,3 +94,18 @@ describe("Eligibility Pre-Check — output", () => {
     expect(parseEligibility({ version: 1, requirements: [{ type: "hack" }] })?.requirements).toEqual([]);
   });
 });
+
+describe("NW-FT03 — converted German grade from the Grade Converter", () => {
+  it("is used only for German-scale requirements, keeps the original, and stays a manual verdict", async () => {
+    const { runPrecheck, newRequirement, emptyEvidence } = await import("./eligibility");
+    const req = { ...newRequirement("grade"), scale: "german", minimum: "2.5" } as Parameters<typeof runPrecheck>[0]["requirements"][number];
+    const evidence = { ...emptyEvidence(), gradeScale: "cgpa_10" as const, grade: "7.88", convertedGerman: { value: "2.0", original: "7.88 / 10 (CGPA)", method: "Modified Bavarian formula (KMK)", version: "kmk-1991-2013.1" } };
+    const [r] = runPrecheck({ version: 1, university: "", programme: "", programmeUrl: "", requirements: [req], evidence });
+    expect(r.verdict).toBe("manual");
+    expect(r.reason).toMatch(/2\.0 is at or better than the minimum 2\.5/);
+    expect(r.reason).toMatch(/7\.88 \/ 10/);
+    expect(r.evidence).toMatch(/^7\.88/);
+    const other = { ...newRequirement("grade"), scale: "percentage", minimum: "60" } as typeof req;
+    expect(runPrecheck({ version: 1, university: "", programme: "", programmeUrl: "", requirements: [other], evidence })[0].reason).toMatch(/different scales/);
+  });
+});

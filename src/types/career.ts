@@ -134,6 +134,13 @@ export interface CareerDetail {
   industries: Industry[];
   tags: CareerTag[];
   aliases: string[];
+  /** NW-GCKB-V1: "imported" for source-backed occupations published from the registry; "curated" otherwise. */
+  origin?: "curated" | "imported";
+  /** NW-GCKB-V1: the source-backed profile of an imported occupation (see lib/careers/occupation-profile.ts). */
+  profile?: unknown;
+  /** NW-GCKB-V1: false for published but not-yet-indexable profiles (noindex). */
+  seoIndexable?: boolean;
+  occupationId?: string | null;
 }
 
 /** Filters accepted by `searchCareers`. All optional; an empty object returns the first page of everything approved. */

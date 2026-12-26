@@ -1,0 +1,18 @@
+/* NW-FT03 — small layouts for pages that moved to the compact functional header (brand tokens only). */
+.ab-wrap { max-width: 1240px; margin: 0 auto; padding: 20px 16px 48px; }
+@media (min-width: 640px) { .ab-wrap { padding: 24px 24px 56px; } }
+@media (min-width: 1024px) { .ab-wrap { padding: 24px 32px 64px; } }
+.ab-h2 { margin: 0 0 12px; font-size: 18px; font-weight: 600; color: var(--color-ink, #0B1033); }
+.ab-grid { display: grid; gap: 12px; grid-template-columns: 1fr; margin: 0; padding: 0; list-style: none; }
+@media (min-width: 640px) { .ab-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1024px) { .ab-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.ab-card { display: flex; align-items: center; gap: 10px; min-height: 64px; padding: 14px 16px; border: 1px solid var(--color-border, #D5DDE8); border-radius: 16px; background: var(--color-surface, #fff); color: var(--color-primary, #03045F); font-weight: 600; text-decoration: none; transition: border-color .15s, box-shadow .15s; }
+.ab-card:hover, .ab-card:focus-visible { border-color: var(--color-link, #005A8C); box-shadow: 0 6px 18px rgb(3 4 95 / .08); }
+.ab-flag { font-size: 22px; line-height: 1; }
+.ab-name { flex: 1; font-size: 16px; }
+.ab-arrow { width: 18px; height: 18px; color: var(--color-link, #005A8C); }
+.ab-more { margin: 14px 0 0; font-size: 14.5px; color: var(--color-text-soft, #3E4F72); }
+.ab-more a { font-weight: 600; color: var(--color-link, #005A8C); text-decoration: underline; text-underline-offset: 2px; }
+.ab-related { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--color-border, #D5DDE8); }
+.ab-related a { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; font-size: 14px; font-weight: 600; color: var(--color-link, #005A8C); }
+.ab-related svg { width: 16px; height: 16px; }

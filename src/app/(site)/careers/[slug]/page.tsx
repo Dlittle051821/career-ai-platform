@@ -18,6 +18,9 @@ import { getBreadcrumbListJsonLd, toSafeJsonLdString } from "@/lib/seo/structure
 import { trackEvent } from "@/lib/supabase/analytics/track";
 import { getCareerCardExtras, listSavedCareerIds } from "@/lib/supabase/career-explorer";
 import { getCareerBySlug, getRelatedCareers, lookupCareerBySlug } from "@/lib/supabase/careers";
+import { occupationJsonLd, parseOccupationProfile } from "@/lib/careers/occupation-profile";
+import { OccupationProfileSections, OccupationSources } from "@/components/career-explorer/OccupationProfileSections";
+import { getFamilyPhoto } from "@/lib/career-explorer/photos";
 import "@/styles/career-explorer.css";
 
 interface CareerDetailPageProps {
@@ -33,6 +36,8 @@ export async function generateMetadata({ params }: CareerDetailPageProps): Promi
   const canonicalPath = `/careers/${slug}`;
   return {
     title: career.title,
+    // NW-GCKB-V1: a published profile that has not passed the stricter completeness gate is shown but not indexed.
+    ...(career.seoIndexable === false ? { robots: { index: false, follow: true } } : {}),
     description: career.summary,
     alternates: { canonical: canonicalPath },
     openGraph: { title: `${career.title} | ${BRAND_NAME}`, description: career.summary, url: canonicalPath, type: "article" },
@@ -71,6 +76,7 @@ export default async function CareerDetailPage({ params }: CareerDetailPageProps
   const relatedExtras = await getCareerCardExtras(related.map((r) => r.id));
   const savedIds = new Set(savedIdList);
   const characteristics = deriveCareerCharacteristics(career.scores);
+  const occupation = career.origin === "imported" ? parseOccupationProfile(career.profile) : null;
 
   void trackEvent({
     eventName: "career_viewed",
@@ -95,6 +101,7 @@ export default async function CareerDetailPage({ params }: CareerDetailPageProps
     { id: "progression", label: "Progression" },
     { id: "salary", label: "Salary & opportunities" },
     ...(related.length > 0 ? [{ id: "related", label: "Related careers" }] : []),
+    ...(occupation ? [{ id: "sources", label: "Sources" }] : []),
   ];
 
   return (
@@ -111,6 +118,7 @@ export default async function CareerDetailPage({ params }: CareerDetailPageProps
           ),
         }}
       />
+      {occupation ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: toSafeJsonLdString(occupationJsonLd(occupation, career.title, `/careers/${career.slug}`)) }} /> : null}
       <div className="ce-wrap">
         <header className="ce-profile-head">
           <div>
@@ -127,7 +135,7 @@ export default async function CareerDetailPage({ params }: CareerDetailPageProps
             </nav>
             <p className="ce-hero-top">
               <span className="ce-kicker">{career.familyName}</span>
-              <span className="ce-pill">Free career profile</span>
+              <span className="ce-pill">{occupation ? "Source-backed profile" : "Free career profile"}</span>
             </p>
             <h1>{career.title}</h1>
             <p className="ce-profile-lede">{career.summary}</p>
@@ -139,10 +147,25 @@ export default async function CareerDetailPage({ params }: CareerDetailPageProps
                   <dd>{educationLevelLabel(career.minimumEducationKey)}</dd>
                 </div>
               ) : null}
+              {occupation?.education ? (
+                <div>
+                  <dt>Typical skill level</dt>
+                  <dd>ISCO-08 level {occupation.education.iscoSkillLevel} of 4</dd>
+                </div>
+              ) : null}
               <div>
                 <dt>Field</dt>
                 <dd>{career.familyName}</dd>
               </div>
+              {occupation?.isco ? (
+                <div>
+                  <dt>ISCO-08 group</dt>
+                  <dd>
+                    {occupation.isco.code}
+                    {occupation.isco.label ? ` · ${occupation.isco.label}` : ""}
+                  </dd>
+                </div>
+              ) : null}
               {career.industries.length > 0 ? (
                 <div>
                   <dt>Industries</dt>
@@ -164,13 +187,17 @@ export default async function CareerDetailPage({ params }: CareerDetailPageProps
               </Link>
             </div>
           </div>
-          <CareerPhoto photo={getCareerPhoto(career.slug)} className="ce-profile-photo" sizes="(max-width: 900px) 100vw, 520px" priority />
+          <CareerPhoto photo={getCareerPhoto(career.slug) ?? (occupation ? getFamilyPhoto(career.familyKey) : null)} className="ce-profile-photo" sizes="(max-width: 900px) 100vw, 520px" priority />
         </header>
       </div>
 
       <CareerTabs tabs={tabs} />
 
       <div className="ce-wrap" style={{ paddingBottom: 72 }}>
+        {occupation ? (
+          <OccupationProfileSections p={occupation} />
+        ) : (
+          <>
         <section id="what-they-do" className="ce-block" aria-labelledby="what-they-do-h">
           <h2 id="what-they-do-h">What they do</h2>
           <div className="ce-cols">
@@ -303,6 +330,9 @@ export default async function CareerDetailPage({ params }: CareerDetailPageProps
           </div>
         </section>
 
+          </>
+        )}
+
         <section id="salary" className="ce-block" aria-labelledby="salary-h">
           <h2 id="salary-h">Salary and opportunities</h2>
           <div className="ce-cols">
@@ -370,6 +400,8 @@ export default async function CareerDetailPage({ params }: CareerDetailPageProps
             </li>
           </ul>
         </section>
+
+        {occupation ? <OccupationSources p={occupation} /> : null}
 
         <p className="ce-guidance">
           This page describes the career itself. It isn&rsquo;t a personalised match, and it isn&rsquo;t admissions, employment or salary advice.{" "}

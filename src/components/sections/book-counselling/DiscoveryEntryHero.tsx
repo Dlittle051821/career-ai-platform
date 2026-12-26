@@ -1,7 +1,7 @@
-import { Compass, GraduationCap, Landmark, LineChart, LogIn, MapPin, Phone, Wallet } from "lucide-react";
+import { LogIn, Phone } from "lucide-react";
 import { OFFICIAL_CONTACT } from "@/config/contact";
 import Link from "next/link";
-import { PageHero, HeroStepsCard, type HeroStep } from "@/components/sections/PageHero";
+import { PageHero } from "@/components/sections/PageHero";
 
 /**
  * CIUX-01B — Book your free Discovery Session (/book-counselling), first
@@ -14,20 +14,12 @@ import { PageHero, HeroStepsCard, type HeroStep } from "@/components/sections/Pa
  * The visual lists the questions people bring to a first session (the old
  * hero's question bubbles), as plain topics, not links.
  */
-const TRUST_ROW = [
-  { icon: GraduationCap, label: "Free session" },
-  { icon: Wallet, label: "No pressure to buy" },
-  { icon: Landmark, label: "India & Europe guidance" },
-  { icon: LineChart, label: "Parents welcome" },
-];
-
-const QUESTIONS: HeroStep[] = [
-  { icon: Compass, title: "Which career suits me?", text: "Your interests, strengths and the options they open." },
-  { icon: GraduationCap, title: "Which course should I choose?", text: "Subjects, entry requirements and what comes after." },
-  { icon: MapPin, title: "India or abroad?", text: "Destinations, intakes and what each path involves." },
-  { icon: Wallet, title: "Is it affordable?", text: "Costs, funding and realistic budgets for your family.", focus: true },
-];
-
+/**
+ * NW-FT03 (functionality first): the compact hero puts the booking action
+ * first. The essential facts — free, no pressure, India and Europe, parents
+ * welcome — are one line of text instead of a badge row, and the decorative
+ * questions card is gone.
+ */
 interface DiscoveryEntryHeroProps {
   isAuthenticated: boolean;
   /**
@@ -58,18 +50,15 @@ export function DiscoveryEntryHero({ isAuthenticated, accountsOpen = true }: Dis
   return (
     <PageHero
       id="book-counselling"
-      eyebrow="Free · No pressure"
-      title="Book your free"
-      titleAccent="Discovery Session."
+      size="compact"
+      title="Book your free Discovery Session"
       description={
         accountsOpen
-          ? "Get personalised guidance from a Nextwise counsellor to help you make confident decisions about your career, courses and study options in India and Europe."
-          : "Get personalised guidance from Nextwise to help you make confident decisions about your career, courses and study options in India and Europe."
+          ? "A free conversation with a Nextwise counsellor about your career, courses and study options in India and Europe. No pressure to buy. Parents welcome."
+          : "A free conversation with Nextwise about your career, courses and study options in India and Europe. No pressure to buy. Parents welcome."
       }
       primaryAction={primaryAction}
       secondaryAction={secondaryAction}
-      points={TRUST_ROW}
-      visual={<HeroStepsCard title="Questions people bring" label="Questions people bring to a Discovery Session" steps={QUESTIONS} />}
     >
       {!accountsOpen ? (
         <p className="text-sm text-text-soft" data-testid="accounts-closed-note">

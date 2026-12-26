@@ -76,12 +76,21 @@ export async function getCareerCardExtras(careerIds: string[]): Promise<Map<stri
 export async function getFamilyCareerCounts(): Promise<Map<string, number>> {
   const counts = new Map<string, number>();
   const supabase = await createClient();
-  const { data, error } = await supabase.from("careers").select("family_id");
-  if (error) {
-    logDbError("getFamilyCareerCounts", error);
+  // NW-GCKB-V1: counted in the database (RLS applies); the old per-row read is capped at 1,000 rows by PostgREST.
+  const rpc = await supabase.rpc("career_family_counts");
+  if (!rpc.error) {
+    for (const row of rpc.data ?? []) counts.set(row.family_id, Number(row.careers));
     return counts;
   }
-  for (const row of data ?? []) counts.set(row.family_id, (counts.get(row.family_id) ?? 0) + 1);
+  for (let from = 0; from < 50_000; from += 1000) {
+    const { data, error } = await supabase.from("careers").select("family_id").order("id").range(from, from + 999);
+    if (error) {
+      logDbError("getFamilyCareerCounts", error);
+      return counts;
+    }
+    for (const row of data ?? []) counts.set(row.family_id, (counts.get(row.family_id) ?? 0) + 1);
+    if ((data ?? []).length < 1000) break;
+  }
   return counts;
 }
 

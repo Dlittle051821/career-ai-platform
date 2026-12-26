@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { publicPageMetadata } from "@/config/seo";
 import Link from "next/link";
-import { PageHero } from "@/components/sections/PageHero";
+import { WorkspaceHeader } from "@/components/layout/WorkspaceHeader";
 import { GuidanceNotice } from "@/components/ui/GuidanceNotice";
 import { Pagination } from "@/components/sections/education/Pagination";
 import { listDirectoryFacets, searchUniversities } from "@/lib/supabase/education/universities";
@@ -74,14 +74,13 @@ async function UniversitiesPageContent({ searchParams }: UniversitiesPageProps) 
     return (
       <div className="ud">
         {destination ? null : (
-          <PageHero
-            size="compact"
-            eyebrow="University Explorer"
-            title="Explore universities around the world."
-            description="Choose your destination and explore trusted official resources to discover higher education opportunities."
+          <WorkspaceHeader
+            id="universities"
+            title="Universities"
+            lead="Choose a destination to see its official university and course portals. The full university directory is part of Nextwise Verified."
           />
         )}
-        <div className={destination ? "ud-wrap ud-section pt-28" : "ud-wrap ud-section"}>
+        <div className={destination ? "ud-wrap ud-section pt-28" : "ud-wrap ud-section"} style={destination ? undefined : { paddingTop: 20 }}>
           <FreeDiscovery kind="universities" destination={destination} resources={trusted?.results ?? []} accessState={access} offer={getVerifiedOffer()} />
         </div>
       </div>
@@ -122,7 +121,7 @@ async function UniversitiesPageContent({ searchParams }: UniversitiesPageProps) 
     <div className="ud">
       <DirectoryHero access={access} canSave={canSave} savedCount={savedIds.length} />
 
-      <div className="ud-wrap ud-section" style={{ paddingTop: 0 }}>
+      <div className="ud-wrap ud-section" style={{ paddingTop: 16 }}>
         <DirectoryFilterBar
           key={JSON.stringify(filters)}
           filters={filters}

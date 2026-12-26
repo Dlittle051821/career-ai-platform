@@ -1,14 +1,12 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { publicPageMetadata } from "@/config/seo";
 import { Section } from "@/components/layout/Section";
 import { SectionHeading } from "@/components/ui/SectionHeading";
-import { CTASection } from "@/components/sections/CTASection";
-import { EuropeExplorerHero } from "@/components/sections/europe-explorer/EuropeExplorerHero";
 import { EuropeCountryCards } from "@/components/sections/europe-explorer/EuropeCountryCards";
-import { WhyEuropeSection } from "@/components/sections/europe-explorer/WhyEuropeSection";
+import { WorkspaceHeader } from "@/components/layout/WorkspaceHeader";
 import { EuropeComparisonSection } from "@/components/sections/europe-explorer/EuropeComparisonSection";
 import { EuropeOfficialSourcesSection } from "@/components/sections/europe-explorer/EuropeOfficialSourcesSection";
-import { EuropeHowNextwiseHelps } from "@/components/sections/europe-explorer/EuropeHowNextwiseHelps";
 
 /**
  * UX10-EU01 "Europe Country Explorer" — new public route.
@@ -44,84 +42,42 @@ export const metadata: Metadata = publicPageMetadata(
 export default function StudyEuropePage() {
   return (
     <>
-      <EuropeExplorerHero />
+      <WorkspaceHeader
+        id="study-europe"
+        title="Study in Europe"
+        breadcrumbs={[
+          { label: "Home", href: "/" },
+          { label: "Nextwise Abroad", href: "/abroad" },
+          { label: "Study in Europe" },
+        ]}
+        lead="Germany, Ireland, the Netherlands, France, Sweden and Denmark — key facts and the official sources for each."
+      />
 
-      <Section tone="surface">
-        <SectionHeading
-          eyebrow="Popular European countries"
-          title="Explore top European study destinations"
-          description="Each country offers unique opportunities. Compare key information and explore official sources."
-          titleClassName="font-sans text-text"
-          align="center"
-          className="mx-auto max-w-2xl"
-        />
-        <div className="mt-10">
-          <EuropeCountryCards />
-        </div>
+      <Section tone="surface" className="pt-6 sm:pt-6 lg:pt-8">
+        <EuropeCountryCards />
       </Section>
 
       <Section tone="muted">
-        <SectionHeading
-          eyebrow="Why Europe"
-          title="A smart choice for your future"
-          titleClassName="font-sans text-text"
-          align="center"
-          className="mx-auto max-w-2xl"
-        />
-        <div className="mt-10">
-          <WhyEuropeSection />
-        </div>
-      </Section>
-
-      <Section tone="surface">
-        <SectionHeading
-          eyebrow="Compare countries"
-          title="Key factors at a glance"
-          titleClassName="font-sans text-text"
-          align="center"
-          className="mx-auto max-w-2xl"
-        />
-        <div className="mt-10">
+        <SectionHeading title="Key factors at a glance" titleClassName="font-sans text-text" className="max-w-2xl" />
+        <div className="mt-6">
           <EuropeComparisonSection />
         </div>
       </Section>
 
-      <Section tone="muted">
-        <SectionHeading
-          eyebrow="Trusted official sources"
-          title="Go directly to official sources"
-          description="We guide you to trusted government and education portals so you have accurate, up-to-date information."
-          titleClassName="font-sans text-text"
-          align="center"
-          className="mx-auto max-w-2xl"
-        />
-        <div className="mt-10">
-          <EuropeOfficialSourcesSection />
-        </div>
-      </Section>
-
       <Section tone="surface">
         <SectionHeading
-          eyebrow="How Nextwise helps"
-          title="From research to your next step"
+          title="Official sources"
+          description="Government and education portals for accurate, up-to-date information."
           titleClassName="font-sans text-text"
-          align="center"
-          className="mx-auto max-w-2xl"
+          className="max-w-2xl"
         />
-        <div className="mt-10">
-          <EuropeHowNextwiseHelps />
+        <div className="mt-6">
+          <EuropeOfficialSourcesSection />
         </div>
+        <p className="mt-8 text-sm text-muted">
+          Want help choosing? <Link className="font-semibold text-link underline underline-offset-2" href="/book-counselling">Book a free Discovery Session</Link>.
+        </p>
       </Section>
-
-      <CTASection
-        title="Let's find the right country for you"
-        description="Get personalised guidance, compare your options, and take the first step with confidence."
-        primaryLabel="Explore Countries"
-        primaryHref="#europe-countries"
-        secondaryLabel="Talk to an Expert"
-        secondaryHref="/book-counselling"
-        background="cinematic"
-      />
     </>
   );
 }

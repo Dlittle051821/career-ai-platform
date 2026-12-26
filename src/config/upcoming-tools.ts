@@ -1,7 +1,10 @@
 /**
- * Free Tools — the one catalogue of the eight agreed tools (NEXTWISE-FREE-TOOLS-V1).
+ * Free Tools — the one catalogue of the agreed tools (NEXTWISE-FREE-TOOLS-V1,
+ * extended by NW-FT03 with the Study Loan Calculator and the International
+ * Grade Converter).
  *
- * The eight ids, names and phases are the approved ones and never change. Each
+ * Ids, slugs and routes are stable and never change; the catalogue count is
+ * always derived from this list (FREE_TOOL_COUNT), never typed by hand. Each
  * tool now has a fixed route under /tools and a `release` state:
  *
  *   - "ready"          the tool is built and its acceptance tests pass in this
@@ -21,16 +24,21 @@
  */
 export const FREE_TOOLS_PATH = "/tools";
 
-export type UpcomingToolIcon = "cv" | "calculator" | "checklist" | "profile" | "letter" | "scholarship" | "eligibility" | "reality";
+export type UpcomingToolIcon = "cv" | "calculator" | "checklist" | "profile" | "letter" | "scholarship" | "eligibility" | "reality" | "loan" | "grade";
 
 /** The filter tabs on /tools. */
-export type FreeToolCategory = "career" | "study_abroad" | "applications";
+export type FreeToolCategory = "career" | "study_abroad" | "applications" | "finance" | "academic";
 
 export const FREE_TOOL_CATEGORY_LABEL: Record<FreeToolCategory, string> = {
   career: "Career",
   study_abroad: "Study Abroad",
   applications: "Applications",
+  finance: "Finance",
+  academic: "Academic",
 };
+
+/** The filter order on /tools. */
+export const FREE_TOOL_CATEGORIES: readonly FreeToolCategory[] = ["career", "study_abroad", "applications", "finance", "academic"];
 
 export type FreeToolRelease = "ready" | "in_development";
 
@@ -47,7 +55,7 @@ export interface UpcomingTool {
   /** Shown while the tool is not switched on — the original planned wording. */
   plannedDescription: string;
   category: FreeToolCategory;
-  phase: 1 | 2 | 3;
+  phase: 1 | 2 | 3 | 4;
   /** Kept for compatibility: every tool is "coming_soon" until it is switched on (availability.ts). */
   status: "coming_soon";
   release: FreeToolRelease;
@@ -80,7 +88,7 @@ export const UPCOMING_TOOLS: readonly UpcomingTool[] = Object.freeze([
     name: "Study Cost Calculator",
     description: "Add up tuition, living and one-time costs, see your funding gap, and compare it with the official visa proof-of-funds amount.",
     plannedDescription: "Planned: plan tuition, living expenses, and other study-abroad costs.",
-    category: "study_abroad",
+    category: "finance",
     phase: 1,
     release: "ready",
     icon: "calculator",
@@ -104,7 +112,7 @@ export const UPCOMING_TOOLS: readonly UpcomingTool[] = Object.freeze([
     name: "Academic Profile Builder",
     description: "Record your qualifications, grades on their original scale, tests, projects and goals in one structured profile you can reuse.",
     plannedDescription: "Planned: build a structured overview of academic qualifications and achievements.",
-    category: "applications",
+    category: "academic",
     phase: 2,
     release: "ready",
     icon: "profile",
@@ -158,7 +166,34 @@ export const UPCOMING_TOOLS: readonly UpcomingTool[] = Object.freeze([
     icon: "reality",
     outputs: ["Structured career overview", "PDF summary"],
   }),
+  tool({
+    id: "study-loan-calculator",
+    slug: "study-loan-calculator",
+    name: "Study Loan Calculator",
+    description: "Work out EMIs, total interest and repayment schedules — from a simple loan to an education loan with disbursements, a moratorium and extra repayments.",
+    plannedDescription: "Planned: calculate education loan repayments and compare loan scenarios.",
+    category: "finance",
+    phase: 4,
+    release: "ready",
+    icon: "loan",
+    outputs: ["EMI, interest and schedule", "PDF and CSV schedules"],
+  }),
+  tool({
+    id: "international-grade-converter",
+    slug: "international-grade-converter",
+    name: "International Grade Converter",
+    description: "See how your grade may be read in other countries, using published conversion methods with their sources — or learn what an official assessment needs.",
+    plannedDescription: "Planned: understand how grades may be interpreted in other education systems.",
+    category: "academic",
+    phase: 4,
+    release: "ready",
+    icon: "grade",
+    outputs: ["Method, steps and sources", "PDF summary"],
+  }),
 ]);
+
+/** The number of tools in the catalogue — use this, never a hand-typed count. */
+export const FREE_TOOL_COUNT = UPCOMING_TOOLS.length;
 
 export const FREE_TOOL_IDS = UPCOMING_TOOLS.map((t) => t.id);
 export type FreeToolId = (typeof UPCOMING_TOOLS)[number]["id"];

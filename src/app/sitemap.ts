@@ -71,7 +71,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // (see src/lib/supabase/careers.ts), so every row it returns is already
   // legitimately public. No new career-specific query was written for this.
   const [careerOptions, universityEntries, courseEntries] = await Promise.all([
-    getCareerOptionsForComparison(),
+    // NW-GCKB-V1: only complete, indexable profiles (curated careers and imported occupations that passed the stricter gate).
+    getCareerOptionsForComparison({ indexableOnly: true }),
     getPublishedUniversitySlugsForSitemap(),
     getPublishedCourseSlugPairsForSitemap(),
   ]);

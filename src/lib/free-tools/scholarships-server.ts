@@ -31,12 +31,22 @@ export async function loadPublishedScholarships(): Promise<ScholarshipLoad> {
   }
 }
 
-/** Whether the reviewed scholarship table can be read here (used so /tools never offers a tool whose data is missing). */
+/**
+ * Whether the reviewed scholarship table can be read here and holds at least
+ * one published record (used so /tools never offers a tool whose data is
+ * missing).
+ *
+ * NW-FT03 fix: this used a HEAD request (`head: true`). For a table that does
+ * not exist, PostgREST answers 404 with an empty body, and postgrest-js turns
+ * an empty-bodied 404 into a success with no error — so production reported
+ * the scholarship data as reachable while the table had never been created.
+ * A normal GET returns PGRST205 ("table not found") as a real error.
+ */
 export async function scholarshipsReachable(): Promise<boolean> {
   try {
     const supabase = await createClient();
-    const { error } = await supabase.from("free_tool_scholarships").select("id", { head: true, count: "exact" }).eq("status", "published").limit(1);
-    return !error;
+    const { data, error } = await supabase.from("free_tool_scholarships").select("id").eq("status", "published").limit(1);
+    return !error && Array.isArray(data) && data.length > 0;
   } catch {
     return false;
   }

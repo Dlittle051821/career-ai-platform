@@ -82,6 +82,7 @@ const ADMIN_NAV: NavItem[] = [
   { label: "Sources", href: "/admin/education/sources", icon: Link2, permission: "education-sources:read", group: "Operations" },
   { label: "Universities", href: "/admin/universities", icon: Landmark, permission: "universities:read", group: "Catalogue" },
   { label: "Courses", href: "/admin/courses", icon: GraduationCap, permission: "courses:read", group: "Catalogue" },
+  { label: "Career knowledge base", href: "/admin/careers/knowledge-base", icon: Upload, permission: "education-imports:write", group: "Catalogue" },
   { label: "Analytics", href: "/admin/analytics", icon: ChartColumn, permission: "analytics:read", group: "Reports & Analytics" },
   { label: "Content", href: "/admin/content", icon: FileText, permission: "content:read", group: "Settings" },
   { label: "Audit Log", href: "/admin/audit-log", icon: ScrollText, permission: "audit:read", group: "Settings" },

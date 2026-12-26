@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { CheckCircle2, AlertTriangle, HelpCircle, Plus, Scale, Trash2, UserRound } from "lucide-react";
+import { ELIGIBILITY_HANDOFF_KEY, parseHandoff } from "@/lib/free-tools/grades";
 import { ACADEMIC_TOOL_ID, LEVEL_LABELS, parseAcademicProfile, SCALE_LABELS, sharedProfile, TEST_LABELS, type GradeScale, type QualificationLevel, type TestKind } from "@/lib/free-tools/academic";
 import {
   DISCLAIMER,
@@ -62,6 +63,25 @@ function Precheck() {
   const s = summarise(results);
   const model = useMemo(() => precheckModel(d, results, today()), [d, results]);
   const e = d.evidence;
+
+  // NW-FT03: a German-scale reference estimate handed over by the International Grade Converter. Read only
+  // when the student asks for it (explicit opt-in); the original grade above is never replaced.
+  const hasGermanReq = d.requirements.some((r) => r.type === "grade" && r.scale === "german");
+  function applyConvertedGrade() {
+    let handoff = null;
+    try {
+      const raw = window.localStorage.getItem(ELIGIBILITY_HANDOFF_KEY);
+      handoff = raw ? parseHandoff(JSON.parse(raw)) : null;
+    } catch {
+      handoff = null;
+    }
+    if (!handoff) {
+      toast("No converted grade was found on this device. Open the International Grade Converter and choose “Use in the Eligibility Pre-Check”.", "error");
+      return;
+    }
+    setEv({ convertedGerman: { value: handoff.value, original: handoff.original, method: handoff.methodName, version: handoff.methodVersion } });
+    toast(`Using the reference estimate ${handoff.value} (from ${handoff.original}).`);
+  }
 
   function loadProfile() {
     const shared = sharedProfile(readLocalDraft(ACADEMIC_TOOL_ID, parseAcademicProfile));
@@ -176,6 +196,23 @@ function Precheck() {
             <SelectInput label="Your grading scale" value={e.gradeScale} onChange={(v) => setEv({ gradeScale: v as GradeScale | "" })} options={[{ value: "", label: "Choose…" }, ...opts(SCALE_LABELS)]} />
             <TextInput label="Your grade" optional value={e.grade} onChange={(v) => setEv({ grade: v })} maxLength={20} />
             {e.gradeScale === "cgpa_other" ? <TextInput label="Maximum of your scale" value={e.gradeScaleMax} onChange={(v) => setEv({ gradeScaleMax: v })} maxLength={10} /> : null}
+            {e.convertedGerman ? (
+              <div className="ft-field" data-span="all">
+                <Notice tone="info" title={`Using a reference estimate: ${e.convertedGerman.value} on the German scale`}>
+                  From your original grade {e.convertedGerman.original}, by the {e.convertedGerman.method}. It is used only for German-scale requirements and never replaces your grade.{" "}
+                  <button type="button" className="ft-btn" data-variant="ghost" data-size="sm" onClick={() => setEv({ convertedGerman: null })}>
+                    Stop using it
+                  </button>
+                </Notice>
+              </div>
+            ) : hasGermanReq ? (
+              <div className="ft-field" data-span="all">
+                <button type="button" className="ft-btn" data-variant="outline" data-size="sm" onClick={applyConvertedGrade}>
+                  Use this estimate from the Grade Converter
+                </button>
+                <p className="ft-hint">For German-scale requirements only. Your original grade stays as entered.</p>
+              </div>
+            ) : null}
             <TextInput label="Backlogs" optional value={e.backlogs} onChange={(v) => setEv({ backlogs: v })} maxLength={3} inputMode="numeric" />
             <TextInput label="Months of relevant work experience" optional value={e.experienceMonths} onChange={(v) => setEv({ experienceMonths: v })} maxLength={4} inputMode="numeric" />
             <SelectInput

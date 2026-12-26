@@ -37,7 +37,7 @@ export default async function CareerRealityCheckPage({ searchParams }: Props) {
   const { views, failed } = await loadViews(selected);
 
   return (
-    <ToolPage tool={tool} intro="See what a career involves day to day — responsibilities, environment, skills and pathways — and compare up to three side by side, with honest notes on what our directory cannot tell you.">
+    <ToolPage tool={tool}>
       <div className="ft-section ft-stack">
         {options.length === 0 ? (
           <Notice tone="warning" title="The career directory is not available right now.">

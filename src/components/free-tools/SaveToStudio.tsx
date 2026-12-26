@@ -6,7 +6,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { CloudUpload, FolderOpen } from "lucide-react";
 import { useAuthUser } from "@/lib/supabase/use-auth-user";
 import { useLaunchMode } from "@/components/launch/LaunchModeContext";
-import { openFreeToolDraft, saveFreeToolDraft } from "@/app/(site)/tools/actions";
+import { openFreeToolDraft, saveFreeToolDraft, studioSavingStatus } from "@/app/(site)/tools/actions";
 import { useToast } from "./feedback";
 
 /**
@@ -26,6 +26,21 @@ export function SaveToStudio({ toolId, getPayload, defaultTitle, schemaVersion =
   const [draftId, setDraftId] = useState<string | null>(params.get("draft"));
   const [busy, setBusy] = useState(false);
   const [savedAt, setSavedAt] = useState<string | null>(null);
+  const [saving, setSaving] = useState<"checking" | "available" | "unavailable">("checking");
+  const signedIn = Boolean(user);
+
+  useEffect(() => {
+    if (!signedIn || mode === "public-marketing") return;
+    let cancelled = false;
+    studioSavingStatus()
+      .catch(() => "unavailable" as const)
+      .then((s) => {
+        if (!cancelled) setSaving(s === "available" ? "available" : "unavailable");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [signedIn, mode]);
 
   if (mode === "public-marketing") return null;
 
@@ -42,6 +57,14 @@ export function SaveToStudio({ toolId, getPayload, defaultTitle, schemaVersion =
       </div>
     );
   }
+
+  if (saving === "checking") return <p className="ft-small ft-muted">Checking whether saving to your Studio is available…</p>;
+  if (saving === "unavailable")
+    return (
+      <p className="ft-small ft-muted ft-noprint" role="status">
+        Saving to your Studio is not available right now. Your work stays in this browser on this device, and you can download it.
+      </p>
+    );
 
   async function save(asNew: boolean) {
     setBusy(true);

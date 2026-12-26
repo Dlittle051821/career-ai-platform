@@ -1,0 +1,4 @@
+﻿Mapping project name,ESCO-O*NET Crosswalk,,,,,
+,,,,,,
+O*NET Id,O*NET Title,O*NET Description,ESCO or ISCO URI,ESCO or ISCO Title,ESCO or ISCO Description,Type of Match
+17-2121.00,Marine Engineers,"Design ships, boats",http://data.europa.eu/esco/occupation/11111111-1111-4111-8111-111111111111,hull structural engineer,x,exactMatch

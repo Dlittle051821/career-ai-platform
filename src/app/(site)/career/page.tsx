@@ -2,11 +2,6 @@ import type { Metadata } from "next";
 import { publicPageMetadata } from "@/config/seo";
 import Link from "next/link";
 import { ArrowRight, Compass, GraduationCap, MessageCircle, Sparkles, Target } from "lucide-react";
-import { Section } from "@/components/layout/Section";
-import { SectionHeading } from "@/components/ui/SectionHeading";
-import { Card } from "@/components/ui/Card";
-import { LinkButton } from "@/components/ui/Button";
-import { CTASection } from "@/components/sections/CTASection";
 import { Check } from "lucide-react";
 import { CiShell, Journey } from "@/components/career-intelligence/CiShell";
 import { CareerEntryActions, type EntryProgress } from "@/components/career-intelligence/CareerEntryActions";
@@ -102,17 +97,14 @@ export default async function CareerProductPage() {
     <>
       <CiShell navy>
         {signedIn ? <GuestAnswersTransfer /> : null}
-        <section className="entry on-navy" aria-labelledby="ci-entry-title">
+        {/* NW-FT03 (functionality first): a compact entry — the assessment action and progress first; the free/paid distinction stays. */}
+        <section className="entry on-navy" data-compact="" aria-labelledby="ci-entry-title">
           <div className="wrap entry-grid">
             <div>
-              <span className="eyebrow">Career Intelligence</span>
               <h1 id="ci-entry-title" className="display">
-                Understand yourself. Discover what comes next.
+                Career Intelligence
               </h1>
-              <p className="lede">
-                Explore your interests, strengths and ambitions through a guided assessment. Complete it for free. Unlock your personalised career
-                recommendations when you’re ready.
-              </p>
+              <p className="lede">The assessment is free and takes about 10 minutes; you can save and finish later. Your full personalised career report is a paid step.</p>
               <CareerEntryActions server={progress} signedIn={signedIn} />
               <Journey />
             </div>
@@ -126,15 +118,6 @@ export default async function CareerProductPage() {
                   </li>
                 ))}
               </ul>
-              <div className="meta">
-                <span>
-                  <b>About 10 minutes</b>
-                </span>
-                <span>
-                  <b>Free</b> to complete
-                </span>
-                <span>Save and finish later</span>
-              </div>
               <p style={{ margin: "14px 0 0", fontSize: 13.5, color: "var(--muted)" }}>
                 Career Explorer stays free. Career Intelligence is guidance, not a guarantee of admission, employment or pay.
               </p>
@@ -143,60 +126,21 @@ export default async function CareerProductPage() {
         </section>
       </CiShell>
 
-      <Section tone="surface" id="explore">
-        <SectionHeading
-          eyebrow="Explore your path"
-          title="Everything you need for your career direction"
-          description="Each of these already exists on Nextwise today — this page just brings them together under Career Intelligence."
-          align="center"
-          className="mx-auto max-w-2xl"
-        />
-        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {CAREER_LINKS.map(({ icon: Icon, title, description, href, linkLabel }) => (
-            <Card key={href} className="flex flex-col">
-              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-secondary-light text-secondary-dark">
-                <Icon aria-hidden="true" className="h-5 w-5" />
-              </span>
-              <h3 className="mt-4 text-lg font-semibold text-primary">{title}</h3>
-              <p className="mt-2 flex-1 text-sm leading-relaxed text-muted">{description}</p>
-              <Link
-                href={href}
-                className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-secondary-dark underline underline-offset-2"
-              >
-                {linkLabel}
-                <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
-              </Link>
-            </Card>
-          ))}
+      <nav className="ci-related" aria-label="Related">
+        <div className="ci-related-inner">
+          <span className="ci-related-label">Related</span>
+          <ul>
+            {CAREER_LINKS.map(({ title, href }) => (
+              <li key={href}>
+                <Link href={href}>
+                  {title}
+                  <ArrowRight aria-hidden="true" />
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
-      </Section>
-
-      <Section tone="muted">
-        <div className="grid gap-8 lg:grid-cols-[1fr_1fr] lg:items-center">
-          <div>
-            <SectionHeading
-              eyebrow="Also considering studying abroad?"
-              title="That's a separate, optional path"
-              description="Nextwise also runs Abroad — a separate product for researching and planning study abroad in six European countries. You can use Career Intelligence fully without ever touching it, and vice versa."
-              className="max-w-none"
-            />
-            <div className="mt-6">
-              <LinkButton href="/abroad" variant="outline" trailingIcon={<ArrowRight aria-hidden="true" className="h-4 w-4" />}>
-                Explore Abroad
-              </LinkButton>
-            </div>
-          </div>
-        </div>
-      </Section>
-
-      <CTASection
-        title="Ready to get a clearer picture?"
-        description="Start with a free, no-pressure counselling conversation, or jump straight into career discovery."
-        primaryLabel="Book free counselling"
-        primaryHref="/book-counselling"
-        secondaryLabel="Start career discovery"
-        secondaryHref="/career-discovery"
-      />
+      </nav>
     </>
   );
 }

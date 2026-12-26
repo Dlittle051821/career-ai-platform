@@ -1,0 +1,8 @@
+O*NET-SOC Code	Task ID	Task	Task Type	Incumbents Responding	Date	Domain Source
+17-2121.00	100	Prepare hull drawings 0.	Core	50	08/2023	Incumbent
+17-2121.00	101	Prepare hull drawings 1.	Core	49	08/2023	Incumbent
+17-2121.00	102	Prepare hull drawings 2.	Core	48	08/2023	Incumbent
+17-2121.00	103	Prepare hull drawings 3.	Core	47	08/2023	Incumbent
+17-2121.00	104	Prepare hull drawings 4.	Core	46	08/2023	Incumbent
+17-2121.00	105	Prepare hull drawings 5.	Core	45	08/2023	Incumbent
+17-2121.00	106	Prepare hull drawings 6.	Core	44	08/2023	Incumbent

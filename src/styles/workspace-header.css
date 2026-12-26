@@ -1,0 +1,52 @@
+/* ==========================================================================
+   NW-FT03 — compact functional-page header (components/layout/WorkspaceHeader.tsx).
+   Brand tokens only (globals.css). It sits directly under the floating global
+   header and takes as little height as possible, so a page's search, filters
+   or inputs are visible in the first viewport on desktop and phone.
+   ========================================================================== */
+
+.wsh {
+  position: relative;
+  background: var(--color-background, #F8FAFC);
+  border-bottom: 1px solid var(--color-border, #E2E8F0);
+  color: var(--color-ink, #0B1033);
+}
+/* first thing on the page: tuck under the floating header, like the page hero does */
+main#main-content > .wsh:first-child,
+main#main-content > div:first-child > .wsh:first-child {
+  margin-top: calc(-1 * var(--nwh-offset, 0px));
+  padding-top: var(--nwh-offset, 0px);
+}
+.wsh-inner {
+  margin: 0 auto;
+  width: 100%;
+  max-width: 1240px; /* the page Container's width */
+  padding: 14px 16px 16px;
+}
+.wsh[data-width="wide"] .wsh-inner { max-width: 1320px; }
+@media (min-width: 640px) { .wsh-inner { padding: 16px 24px 18px; } }
+@media (min-width: 1024px) { .wsh-inner { padding: 18px 32px 20px; } }
+
+.wsh-crumbs { margin-bottom: 6px; }
+.wsh-crumbs ol { font-size: 13px; }
+
+.wsh-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.wsh-titles { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; min-width: 0; }
+.wsh-title {
+  margin: 0;
+  font-family: var(--font-v54-grotesk), "Space Grotesk", var(--font-jakarta), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: clamp(22px, 2.4vw, 30px);
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  color: var(--color-ink, #0B1033);
+  overflow-wrap: anywhere;
+}
+.wsh-meta { font-size: 14px; color: var(--color-text-soft, #3E4F72); }
+.wsh-meta b { color: var(--color-ink, #0B1033); }
+.wsh-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.wsh-lead { margin: 6px 0 0; max-width: 72ch; font-size: 14.5px; line-height: 1.5; color: var(--color-text-soft, #3E4F72); }
+.wsh-controls { margin-top: 12px; }
+.wsh-controls:empty { display: none; }
+
+@media print { .wsh { border: 0; } .wsh-crumbs, .wsh-controls { display: none; } }

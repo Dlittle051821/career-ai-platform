@@ -174,7 +174,9 @@ describe("DS02 — public vs. authenticated Discovery CTA destinations stay corr
       // CIUX-01B: heroes pass actions as PageHero props (href: "…") or through the shared DISCOVERY_SESSION_CTA.
       expect(source, `${name} should link to /book-counselling`).toMatch(/href(=|: )"\/book-counselling"|DISCOVERY_SESSION_CTA\.href/);
     }
-    expect(STUDY_EUROPE_PAGE).toContain('secondaryHref="/book-counselling"');
+    // NW-FT03: /study-europe's repeated CTA section was removed; its one counselling link still goes through /book-counselling.
+    expect(STUDY_EUROPE_PAGE).toContain('href="/book-counselling"');
+    expect(STUDY_EUROPE_PAGE).not.toContain("/discovery-session/book");
     expect(HOW_IT_WORKS_PAGE).toContain('secondaryHref="/book-counselling"');
     expect(CTA_SECTION).toContain('primaryHref = "/book-counselling"');
     expect(SITE_CONFIG).toContain('href: "/book-counselling"');
@@ -219,12 +221,12 @@ describe("DS02 — accessibility and structure invariants", () => {
     expect((pageHero.match(/<h1[\s>]/g) ?? []).length).toBe(1);
   });
 
-  it("the hero's question topics are plain text in a labelled group, never links or the only copy of a CTA", () => {
-    // CIUX-01B: the decorative bubbles became readable topics (HeroStepsCard) — nothing interactive is hidden.
-    expect(HERO).toMatch(/const QUESTIONS: HeroStep\[\]/);
-    const questions = HERO.slice(HERO.indexOf("const QUESTIONS"), HERO.indexOf("];", HERO.indexOf("const QUESTIONS")));
-    expect(questions).not.toMatch(/href:/);
-    expect(HERO).toMatch(/<HeroStepsCard[^>]*label="Questions people bring to a Discovery Session"/);
+  it("NW-FT03: the compact hero hides nothing interactive — its only links are the booking actions and the sign-in link", () => {
+    // The decorative questions card (HeroStepsCard) was removed by NW-FT03 (functionality first).
+    expect(HERO).not.toMatch(/HeroStepsCard|const QUESTIONS/);
+    expect(HERO).toMatch(/size="compact"/);
+    const hrefs = [...stripComments(HERO).matchAll(/href(?:=|: )"([^"]+)"/g)].map((m) => m[1]).sort();
+    expect(hrefs).toEqual(["/discovery-session/book", "/login?next=/discovery-session/book", "/login?next=/discovery-session/book", "/register?next=/discovery-session/book"].sort());
   });
 });
 

@@ -49,6 +49,11 @@ const DEFAULT_RELATED_LIMIT = 6;
 // `Relationships: []` — see src/types/database.ts for why.)
 // ---------------------------------------------------------------------------
 
+/** PostgREST / Postgres codes for "this function or column does not exist yet" (before NW-GCKB-V1's 0031 is applied). */
+function isMissingSchema(error: { code?: string } | null | undefined): boolean {
+  return ["PGRST202", "42883", "42703", "PGRST204"].includes(error?.code ?? "");
+}
+
 function logCareerDbError(context: string, error: unknown) {
   // Server-side only — never surfaced to the student. See module docblock.
   console.error(`[careers] ${context}:`, error);
@@ -142,6 +147,35 @@ export async function searchCareers(filters: CareerSearchFilters = {}): Promise<
   const empty: CareerSearchResult = { careers: [], total: 0, page, pageSize };
 
   const supabase = await createClient();
+
+  // NW-GCKB-V1: one indexed, paginated query in the database (search_careers, SECURITY INVOKER so RLS still
+  // applies). It scales to tens of thousands of careers and never sends id lists through URLs. Before 0031
+  // is applied the function does not exist, and the original flat-query path below runs unchanged.
+  {
+    const rpcQuery = filters.query ? sanitizeSearchTerm(filters.query) : null;
+    const { data: rpcRows, error: rpcErr } = await supabase.rpc("search_careers", {
+      p_query: rpcQuery,
+      p_family: filters.familyKey ?? null,
+      p_industry: filters.industryKey ?? null,
+      p_tag: filters.tagKey ?? null,
+      p_limit: pageSize,
+      p_offset: (page - 1) * pageSize,
+    });
+    if (!rpcErr) {
+      const rows = rpcRows ?? [];
+      const total = rows.length > 0 ? Number(rows[0].total) : 0;
+      if (rows.length === 0) return { careers: [], total, page, pageSize };
+      const careers = await hydrateCareerSummaries(
+        supabase,
+        rows.map((r) => ({ id: r.id, career_key: r.career_key, family_id: r.family_id, title: r.title, short_title: r.short_title, slug: r.slug, summary: r.summary, is_featured: r.is_featured })),
+      );
+      return { careers, total, page, pageSize };
+    }
+    if (!isMissingSchema(rpcErr)) {
+      logCareerDbError("searchCareers (search_careers)", rpcErr);
+      return { ...empty, error: true };
+    }
+  }
 
   // Resolve family/industry/tag filters to a list of eligible career ids
   // up front — flat queries only, never a nested PostgREST embed filter
@@ -480,6 +514,10 @@ export async function getCompleteCareerProfile(careerId: string): Promise<Career
     industries: industriesData.map((r) => ({ id: r.id, industryKey: r.industry_key, name: r.name, description: r.description })),
     tags: tagsData.map((r) => ({ id: r.id, tagKey: r.tag_key, label: r.label })),
     aliases: (aliasesRes.data ?? []).map((r) => r.alias),
+    origin: career.origin === "imported" ? "imported" : "curated",
+    profile: career.origin === "imported" ? (career.profile ?? undefined) : undefined,
+    seoIndexable: career.seo_indexable !== false,
+    occupationId: career.occupation_id ?? null,
   };
 
   return detail;
@@ -578,11 +616,15 @@ export async function getCareersForMatching(client?: Awaited<ReturnType<typeof c
   // parsing this string as a literal at compile time; a concatenated
   // string is just `string` to the type checker, which collapses the
   // whole result to an untyped error shape (`GenericStringError`).
-  const { data: careerRows, error: careersErr } = await supabase
-    .from("careers")
-    .select(
-      "id, career_key, family_id, title, short_title, slug, summary, is_featured, minimum_education_key, international_mobility_score, remote_work_score, entrepreneurship_score, salary_potential_score, job_security_score, creativity_score, social_impact_score, leadership_opportunity_score, travel_score, research_intensity_score, technical_depth_score"
-    );
+  // NW-GCKB-V1: only careers validated for personalised scoring (every curated career; never an imported
+  // occupation without student-to-career mappings). Before 0031 the column does not exist and every career is
+  // curated, so the unfiltered query is equivalent.
+  const MATCH_COLUMNS =
+    "id, career_key, family_id, title, short_title, slug, summary, is_featured, minimum_education_key, international_mobility_score, remote_work_score, entrepreneurship_score, salary_potential_score, job_security_score, creativity_score, social_impact_score, leadership_opportunity_score, travel_score, research_intensity_score, technical_depth_score" as const;
+  let { data: careerRows, error: careersErr } = await supabase.from("careers").select(MATCH_COLUMNS).eq("recommendation_ready", true);
+  if (careersErr && isMissingSchema(careersErr)) {
+    ({ data: careerRows, error: careersErr } = await supabase.from("careers").select(MATCH_COLUMNS));
+  }
 
   if (careersErr) {
     logCareerDbError("getCareersForMatching (careers)", careersErr);
@@ -708,26 +750,43 @@ export async function getCareersForMatching(client?: Awaited<ReturnType<typeof c
 // small query returning just enough to populate a picker, same "smallest
 // query that does the job" spirit as `getCareerFamilies`.
 // ---------------------------------------------------------------------------
-export async function getCareerOptionsForComparison(): Promise<CareerOption[]> {
+export async function getCareerOptionsForComparison(opts: { indexableOnly?: boolean } = {}): Promise<CareerOption[]> {
   const supabase = await createClient();
-
-  const [careersRes, familiesRes] = await Promise.all([
-    supabase.from("careers").select("slug, title, family_id").order("title", { ascending: true }),
-    supabase.from("career_families").select("id, name"),
-  ]);
-
-  if (careersRes.error) {
-    logCareerDbError("getCareerOptionsForComparison", careersRes.error);
-    return [];
-  }
-
+  const familiesRes = await supabase.from("career_families").select("id, name");
   const familyNameById = new Map((familiesRes.data ?? []).map((f) => [f.id, f.name]));
 
-  return (careersRes.data ?? []).map((row) => ({
-    slug: row.slug,
-    title: row.title,
-    familyName: familyNameById.get(row.family_id) ?? "",
-  }));
+  // NW-GCKB-V1: the catalogue can exceed PostgREST's 1,000-row response cap, so read it in pages.
+  const rows: { slug: string; title: string; family_id: string; seo_indexable?: boolean }[] = [];
+  let withSeo = true;
+  for (let from = 0; from < 50_000; from += 1000) {
+    const readPage = async (seo: boolean) =>
+      seo
+        ? ((await supabase.from("careers").select("slug, title, family_id, seo_indexable").order("title", { ascending: true }).order("slug", { ascending: true }).range(from, from + 999)) as {
+            data: { slug: string; title: string; family_id: string; seo_indexable?: boolean }[] | null;
+            error: { code?: string; message?: string } | null;
+          })
+        : ((await supabase.from("careers").select("slug, title, family_id").order("title", { ascending: true }).order("slug", { ascending: true }).range(from, from + 999)) as {
+            data: { slug: string; title: string; family_id: string }[] | null;
+            error: { code?: string; message?: string } | null;
+          });
+    let res = await readPage(withSeo);
+    if (res.error && withSeo && isMissingSchema(res.error)) {
+      withSeo = false;
+      res = await readPage(false);
+    }
+    if (res.error) {
+      logCareerDbError("getCareerOptionsForComparison", res.error);
+      return rows.length ? rows.map(toOption) : [];
+    }
+    const page = (res.data ?? []) as unknown as typeof rows;
+    rows.push(...page);
+    if (page.length < 1000) break;
+  }
+
+  function toOption(row: (typeof rows)[number]): CareerOption {
+    return { slug: row.slug, title: row.title, familyName: familyNameById.get(row.family_id) ?? "" };
+  }
+  return rows.filter((r) => !opts.indexableOnly || r.seo_indexable !== false).map(toOption);
 }
 
 // ---------------------------------------------------------------------------

@@ -23,7 +23,7 @@ export default async function ScholarshipsPage({ searchParams }: Props) {
   const results = load.ok ? filterScholarships(load.rows, f, today) : [];
 
   return (
-    <ToolPage tool={tool} intro="Government and EU scholarships for studying in Germany, the Netherlands, Ireland, France, Sweden and Denmark — each checked against its official page, with the date we checked it.">
+    <ToolPage tool={tool} intro="Government and EU scholarships for Germany, the Netherlands, Ireland, France, Sweden and Denmark, each with its official source and the date it was checked.">
       <div className="ft-section ft-stack">
         <Notice title="Only what the official page says.">
           Amounts and dates are shown only where the programme publishes them. A scholarship is shown as open only while its published closing date has not passed. Always confirm on the official page before you apply. University-specific scholarships are not listed here.

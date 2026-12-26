@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export default function SopStudioPage() {
   const tool = requireAvailableTool("sop-studio");
   return (
-    <ToolPage tool={tool} intro="Plan and write your statement of purpose or motivation letter section by section, with live word counts and checks, then download it as a PDF or Word file.">
+    <ToolPage tool={tool}>
       <Suspense fallback={<p className="ft-section ft-muted">Loading the SOP Studio…</p>}>
         <SopStudio />
       </Suspense>

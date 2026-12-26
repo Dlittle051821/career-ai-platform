@@ -394,3 +394,16 @@ body:has(.ci2[data-ci-navy]) header.nwh[data-nwh-context="page"]:not([data-solid
 @media (max-width:640px){
   .ci2 .lvl-row{flex-direction:column;align-items:flex-start}
 }
+/* NW-FT03 — compact entry (functionality first): the action and progress come first */
+.ci2 .entry[data-compact]{padding:calc(var(--nwh-offset, 110px) + 28px) 0 36px}
+.ci2 .entry[data-compact] h1{font-size:clamp(28px,2.8vw,38px);line-height:1.1;margin:0}
+.ci2 .entry[data-compact] .lede{margin-top:10px;font-size:16px}
+.ci2 .entry[data-compact] .actions{margin-top:18px}
+.ci2 .entry[data-compact] .entry-card{padding:20px 22px}
+.ci-related{border-bottom:1px solid var(--color-border,#E2E8F0);background:var(--color-background,#F8FAFC)}
+.ci-related-inner{max-width:1240px;margin:0 auto;padding:12px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+@media (min-width:1024px){.ci-related-inner{padding:12px 32px}}
+.ci-related-label{font-size:13px;font-weight:600;color:var(--color-muted,#4A5068)}
+.ci-related ul{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0;padding:0;list-style:none}
+.ci-related a{display:inline-flex;align-items:center;gap:4px;min-height:36px;font-size:14px;font-weight:600;color:var(--color-link,#005A8C)}
+.ci-related a svg{width:14px;height:14px}

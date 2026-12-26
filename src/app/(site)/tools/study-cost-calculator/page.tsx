@@ -13,7 +13,7 @@ export default async function StudyCostCalculatorPage() {
   const tool = requireAvailableTool("study-cost-calculator");
   const rates = await getReferenceRates();
   return (
-    <ToolPage tool={tool} intro="Plan tuition, living and one-time costs, see your funding gap, and check your budget against the official visa proof-of-funds amount.">
+    <ToolPage tool={tool}>
       <Suspense fallback={<p className="ft-section ft-muted">Loading the calculator…</p>}>
         <CostCalculator rates={rates ? { label: rates.label, date: rates.date, infoUrl: rates.infoUrl, eurTo: rates.eurTo } : null} />
       </Suspense>

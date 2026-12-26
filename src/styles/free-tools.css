@@ -224,7 +224,7 @@
 /* ---------- document preview ---------- */
 .ft-paper { background: #fff; border: 1px solid var(--ft-line); border-radius: 10px; box-shadow: var(--ft-shadow); padding: 22px 18px; color: #0B1033; font-family: Arial, Helvetica, sans-serif; font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
 @media (min-width: 640px) { .ft-paper { padding: 36px 40px; } }
-.ft-paper h1 { margin: 0; font-size: 22px; line-height: 1.2; color: #03045F; font-family: inherit; }
+.ft-paper h1, .ft-paper .ft-paper-title { margin: 0; font-size: 22px; line-height: 1.2; color: #03045F; font-family: inherit; }
 .ft-paper .ft-paper-sub { margin-top: 4px; color: #4A5068; font-size: 12.5px; }
 .ft-paper .ft-paper-logo { display: block; width: 118px; height: auto; margin-bottom: 14px; }
 .ft-paper h2 { font-family: inherit; margin: 18px 0 8px; padding-bottom: 3px; font-size: 13.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--ft-paper-accent, #03045F); border-bottom: 1px solid var(--ft-paper-accent, #03045F); }
@@ -328,3 +328,55 @@
 .ft p a:not(.ft-btn), .ft li a:not(.ft-btn), .ft dd a:not(.ft-btn) { text-decoration: underline; text-underline-offset: 2px; }
 .ft-tabs button[aria-pressed="true"] .ft-muted { color: inherit; }
 .ft-table-wrap:focus-visible { outline: 2px solid var(--ft-navy); outline-offset: 2px; }
+
+/* ---------- NW-FT03: catalogue workspace ---------- */
+.ft-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.ft-catalogue.ft-section { padding-top: 16px; }
+.ft-catalogue-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 16px; }
+.ft-search { position: relative; flex: 1 1 280px; max-width: 420px; }
+.ft-search svg { position: absolute; left: 12px; top: 50%; width: 18px; height: 18px; transform: translateY(-50%); color: var(--ft-muted); pointer-events: none; }
+.ft-search .ft-input { padding-left: 38px; }
+.ft-catalogue .ft-tabs { margin: 0; }
+.ft-cards[data-layout="catalogue"] { grid-template-columns: 1fr; }
+@media (min-width: 640px) { .ft-cards[data-layout="catalogue"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 960px) { .ft-cards[data-layout="catalogue"] { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1200px) { .ft-cards[data-layout="catalogue"] { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.ft-cards[data-layout="catalogue"] .ft-card { padding: 18px; }
+.ft-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ft-card-cat { font-size: 12px; font-weight: 600; color: var(--ft-muted); }
+.ft-card h2 { margin-top: 12px; font-size: 17px; font-weight: 600; line-height: 1.3; }
+.ft-card[data-category="finance"] .ft-card-icon { background: #E6F6EF; color: #0F6B4A; }
+.ft-card[data-category="academic"] .ft-card-icon { background: #EEF0FF; color: #2F3A9E; }
+@media (max-width: 639px) { .ft-catalogue-bar { min-width: 0; } .ft-catalogue .ft-tabs { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; min-width: 0; scrollbar-width: none; -webkit-overflow-scrolling: touch; } .ft-catalogue .ft-tabs::-webkit-scrollbar { display: none; } .ft-catalogue .ft-tabs button { flex: none; } }
+
+/* ---------- NW-FT03: loan calculator and grade converter ---------- */
+.ft-scenarios { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.ft-scenarios button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--ft-border); background: #fff; font: inherit; font-size: 14px; font-weight: 600; color: var(--ft-navy); cursor: pointer; }
+.ft-scenarios button[aria-pressed="true"] { background: var(--ft-navy); border-color: var(--ft-navy); color: #fff; }
+.ft-scenarios .ft-scenario-add { border-style: dashed; color: var(--ft-ocean-strong); }
+.ft-scenarios svg { width: 16px; height: 16px; }
+.ft-more > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; list-style: none; }
+.ft-more > summary::-webkit-details-marker { display: none; }
+.ft-more > summary h2 { margin: 0; font-size: 18px; font-weight: 600; }
+.ft-more > summary::after { content: "+"; font-size: 22px; line-height: 1; color: var(--ft-ocean-strong); }
+.ft-more[open] > summary::after { content: "−"; }
+dl.ft-kv { display: grid; gap: 8px; margin: 0; }
+dl.ft-kv > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 8px 0; border-bottom: 1px solid var(--ft-line); font-size: 14px; }
+dl.ft-kv dt { color: var(--ft-muted); }
+dl.ft-kv dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ft-ink); }
+.ft-split { display: block; height: 14px; border-radius: 999px; background: #F5B5C2; overflow: hidden; margin: 6px 0; }
+.ft-split > span { display: block; height: 100%; background: var(--ft-ocean); }
+.ft-schedule { max-height: 420px; overflow: auto; margin-top: 10px; }
+.ft-result-card { border: 1px solid var(--ft-line); border-radius: var(--ft-radius); padding: 16px; background: #fff; }
+.ft-result-card + .ft-result-card { margin-top: 12px; }
+.ft-result-value { font-size: 28px; font-weight: 700; color: var(--ft-navy); font-variant-numeric: tabular-nums; }
+.ft-status-pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; background: var(--ft-alt); color: var(--ft-navy); }
+.ft-status-pill[data-s="published_method"] { background: var(--ft-success-pale); color: var(--ft-success); }
+.ft-status-pill[data-s="institution_specific"] { background: var(--ft-ice-pale); color: var(--ft-ocean-strong); }
+.ft-status-pill[data-s="user_custom"] { background: var(--ft-warning-pale); color: var(--ft-warning); }
+.ft-status-pill[data-s="insufficient"] { background: #fdeaea; color: #8f1d14; }
+.ft-steps { margin: 8px 0 0; padding-left: 18px; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.ft-dest-picker { display: flex; flex-wrap: wrap; gap: 6px; }
+.ft-dest-picker label { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border: 1px solid var(--ft-border); border-radius: 999px; background: #fff; font-size: 14px; cursor: pointer; }
+.ft-dest-picker input { width: 16px; height: 16px; }
+.ft-dest-picker label:has(input:checked) { border-color: var(--ft-navy); background: var(--ft-ice-pale); }

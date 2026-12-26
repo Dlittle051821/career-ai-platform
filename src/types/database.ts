@@ -257,7 +257,45 @@ type CareersRow = {
   data_quality_status: string;
   created_at: string;
   updated_at: string;
+  // NW-GCKB-V1 (supabase/migrations-proposed/nw-gckb-v1/0031): optional until the migration is applied.
+  origin?: "curated" | "imported";
+  occupation_id?: string | null;
+  recommendation_ready?: boolean;
+  seo_indexable?: boolean;
+  profile?: Json | null;
+  search_text?: string | null;
 };
+
+// NW-GCKB-V1 — occupation registry (admin-only except published occupations and their codes)
+type OccupationsRow = {
+  id: string;
+  occupation_key: string;
+  slug: string;
+  title: string;
+  description: string;
+  kind: "occupation" | "specialisation";
+  parent_occupation_id: string | null;
+  family_key: string;
+  isco_code: string | null;
+  esco_uri: string | null;
+  status: "staged" | "review" | "ready" | "published" | "rejected" | "held_duplicate" | "linked";
+  recommendation_ready: boolean;
+  seo_indexable: boolean;
+  career_id: string | null;
+  profile: Json;
+  completeness: Json;
+  quality: Json;
+  enrichment_status: "source_only" | "pending" | "enriched" | "rejected";
+  dataset_version: string;
+  verified_at: string;
+  published_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+type OccupationDatasetsRow = { id: string; source: string; version: string; title: string; licence: string; licence_url: string | null; attribution: string; source_url: string; retrieved_at: string; record_count: number; checksum: string | null; created_at: string };
+type OccupationImportRunsRow = { id: string; dataset_id: string; started_at: string; finished_at: string | null; status: string; counts: Json; notes: string | null };
+type OccupationMatchCandidatesRow = { occupation_id: string; career_id: string; score: number; reason: string; status: "pending" | "accepted" | "rejected"; reviewed_by: string | null; reviewed_at: string | null };
+type OccupationCodesRow = { occupation_id: string; scheme: string; code: string; label: string | null; match_type: string; source: string };
 
 // ---------------------------------------------------------------------------
 // career_subject_requirements
@@ -1781,6 +1819,15 @@ export interface Database {
     // and src/lib/admin/audit.ts). Args/Returns here match its SQL
     // signature exactly.
     Functions: {
+      // NW-GCKB-V1 (0031): Career Explorer search and publication.
+      search_careers: {
+        Args: { p_query?: string | null; p_family?: string | null; p_industry?: string | null; p_tag?: string | null; p_limit?: number; p_offset?: number };
+        Returns: { id: string; career_key: string; family_id: string; title: string; short_title: string | null; slug: string; summary: string; is_featured: boolean; origin: string; total: number }[];
+      };
+      career_family_counts: { Args: Record<string, never>; Returns: { family_id: string; careers: number }[] };
+      publish_occupations: { Args: { p_limit?: number }; Returns: Json };
+      apply_accepted_occupation_matches: { Args: Record<string, never>; Returns: number };
+      unpublish_occupations: { Args: { p_keys?: string[] | null }; Returns: number };
       // Free Tools V1 (supabase/migrations-proposed/free-tools-v1/0028): admin review of Scholarship Explorer records.
       free_tool_scholarship_review: { Args: { p_id: string; p_action: "rechecked" | "publish" | "archive"; p_note?: string | null }; Returns: undefined };
       // Document Hub V1.0 (supabase/migrations-proposed/document-hub-v1/0027). JSON results are parsed and
@@ -2842,6 +2889,12 @@ export interface Database {
       };
 
       /** NEXTWISE-FREE-TOOLS-V1 — reviewed scholarship programmes for the free Scholarship Explorer (0028). Public read of published rows; admin write. */
+      occupations: { Row: OccupationsRow; Insert: OccupationsRow; Update: Partial<OccupationsRow>; Relationships: [] };
+      occupation_datasets: { Row: OccupationDatasetsRow; Insert: OccupationDatasetsRow; Update: Partial<OccupationDatasetsRow>; Relationships: [] };
+      occupation_import_runs: { Row: OccupationImportRunsRow; Insert: Partial<OccupationImportRunsRow>; Update: Partial<OccupationImportRunsRow>; Relationships: [] };
+      occupation_match_candidates: { Row: OccupationMatchCandidatesRow; Insert: OccupationMatchCandidatesRow; Update: Partial<Pick<OccupationMatchCandidatesRow, "status" | "reviewed_by" | "reviewed_at">>; Relationships: [] };
+      occupation_codes: { Row: OccupationCodesRow; Insert: OccupationCodesRow; Update: Partial<OccupationCodesRow>; Relationships: [] };
+
       free_tool_scholarships: {
         Row: FreeToolScholarshipRow;
         Insert: Omit<FreeToolScholarshipRow, "id" | "created_at" | "updated_at"> & { id?: string };

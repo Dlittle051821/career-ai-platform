@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export default function EligibilityPrecheckPage() {
   const tool = requireAvailableTool("eligibility-precheck");
   return (
-    <ToolPage tool={tool} intro="Compare your grades, tests and experience with the requirements on a programme's official page, and see what meets, what may be a gap and what only the university can decide.">
+    <ToolPage tool={tool}>
       <Suspense fallback={<p className="ft-section ft-muted">Loading the pre-check…</p>}>
         <EligibilityPrecheck />
       </Suspense>

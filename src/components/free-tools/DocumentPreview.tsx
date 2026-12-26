@@ -168,7 +168,8 @@ export function DocumentPreview({ model, label = "Document preview" }: { model: 
         // eslint-disable-next-line @next/next/no-img-element
         <img className="ft-paper-logo" src={MASTER_LOGO.horizontalLight.src} width={MASTER_LOGO.horizontalLight.width} height={MASTER_LOGO.horizontalLight.height} alt="Nextwise" />
       ) : null}
-      <h1>{model.title}</h1>
+      {/* the page has its own h1; the document's title is the preview's heading */}
+      <h2 className="ft-paper-title">{model.title}</h2>
       {(model.subtitleLines ?? []).map((l, i) => (
         <p key={i} className="ft-paper-sub">
           {l}

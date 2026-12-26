@@ -3,13 +3,11 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, Search, X } from "lucide-react";
 import { publicPageMetadata } from "@/config/seo";
 import { CareerExplorerCard } from "@/components/career-explorer/CareerExplorerCard";
-import { CareerExplorerHero } from "@/components/career-explorer/CareerExplorerHero";
-import { CareerPhoto } from "@/components/career-explorer/CareerPhoto";
 import { CatalogueFilters } from "@/components/career-explorer/CatalogueFilters";
 import { CompareTray } from "@/components/career-explorer/CompareTray";
-import { getFamilyPhoto } from "@/lib/career-explorer/photos";
-import { getCareerCardExtras, getCareerIdsBySlugs, getFamilyCareerCounts, listSavedCareerIds } from "@/lib/supabase/career-explorer";
-import { getCareerFamilies, getCareerTags, getCareersByIds, getIndustries, searchCareers } from "@/lib/supabase/careers";
+import { getCareerCardExtras, getFamilyCareerCounts, listSavedCareerIds } from "@/lib/supabase/career-explorer";
+import { getCareerFamilies, getCareerTags, getIndustries, searchCareers } from "@/lib/supabase/careers";
+import { WorkspaceHeader } from "@/components/layout/WorkspaceHeader";
 import { resolveListEmptyState } from "@/lib/ui/list-state";
 import "@/styles/career-explorer.css";
 
@@ -26,9 +24,8 @@ interface CareersPageProps {
 }
 
 const PAGE_SIZE = 24;
-const CATEGORY_CARD_COUNT = 8;
-/** The three careers on the approved hero; any that is missing is replaced by the next featured career. */
-const HERO_CAREER_SLUGS = ["marine-engineer", "robotics-engineer", "naval-architect"];
+/** The fields shown as quick chips above the results (all fields stay in the filter panel). */
+const CATEGORY_CHIP_COUNT = 10;
 
 function listHref(params: Record<string, string | undefined>, page?: number): string {
   const query = new URLSearchParams();
@@ -41,8 +38,10 @@ function listHref(params: Record<string, string | undefined>, page?: number): st
 /**
  * Career Explorer V5 (approved, locked) — the free public catalogue.
  *
- * Public: no login, no plan. With no search or filter this is the landing
- * (hero, categories, catalogue); with any of them it is the catalogue alone.
+ * Public: no login, no plan. NW-FT03 (functionality first): the page opens
+ * directly into the catalogue — a compact heading with the real number of
+ * careers, the search, the most-populated fields as quick filters, the
+ * filter panel and the career cards. There is no promotional hero.
  * Search and filters are the real ones searchCareers() runs on the server,
  * as URL parameters, so every view can be shared and works without scripts.
  * Nothing here is personalised and nothing reads a student's profile; the
@@ -57,24 +56,17 @@ export default async function CareersPage({ searchParams }: CareersPageProps) {
   const parsedPage = params.page ? Number.parseInt(params.page, 10) : 1;
   const page = Number.isInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1;
   const hasActiveFilters = Boolean(q || family || industry || tag);
-  const isLanding = !hasActiveFilters && page === 1;
 
-  const [families, industries, tags, results, familyCounts, savedIdList, heroIds] = await Promise.all([
+  const [families, industries, tags, results, familyCounts, savedIdList] = await Promise.all([
     getCareerFamilies(),
     getIndustries(),
     getCareerTags(),
     searchCareers({ query: q || undefined, familyKey: family || undefined, industryKey: industry || undefined, tagKey: tag || undefined, page, pageSize: PAGE_SIZE }),
     getFamilyCareerCounts(),
     listSavedCareerIds(),
-    isLanding ? getCareerIdsBySlugs(HERO_CAREER_SLUGS) : Promise.resolve([]),
   ]);
 
-  let featured = isLanding ? await getCareersByIds(heroIds) : [];
-  if (isLanding && featured.length < 3) {
-    const have = new Set(featured.map((c) => c.id));
-    featured = [...featured, ...results.careers.filter((c) => !have.has(c.id))].slice(0, 3);
-  }
-  const extras = await getCareerCardExtras([...results.careers, ...featured].map((c) => c.id));
+  const extras = await getCareerCardExtras(results.careers.map((c) => c.id));
   const savedIds = new Set(savedIdList);
 
   const catalogueTotal = [...familyCounts.values()].reduce((sum, n) => sum + n, 0) || results.total;
@@ -82,7 +74,7 @@ export default async function CareersPage({ searchParams }: CareersPageProps) {
     .map((f) => ({ family: f, count: familyCounts.get(f.id) ?? 0 }))
     .filter((c) => c.count > 0)
     .sort((a, b) => b.count - a.count || a.family.displayOrder - b.family.displayOrder)
-    .slice(0, CATEGORY_CARD_COUNT);
+    .slice(0, CATEGORY_CHIP_COUNT);
 
   const current = { q, family, industry, tag };
   const active: { key: keyof typeof current; label: string }[] = [];
@@ -93,49 +85,40 @@ export default async function CareersPage({ searchParams }: CareersPageProps) {
 
   const emptyState = resolveListEmptyState({ itemCount: results.careers.length, hasActiveFilters, error: results.error });
   const lastPage = Math.max(1, Math.ceil(results.total / results.pageSize));
-  const Heading = isLanding ? "h2" : "h1";
 
   return (
     <div className="ce">
-      {isLanding ? <CareerExplorerHero total={catalogueTotal} featured={featured} extras={extras} savedIds={savedIds} /> : null}
+      <WorkspaceHeader
+        id="all-careers"
+        title="Career Explorer"
+        breadcrumbs={[{ label: "Home", href: "/" }, { label: "Career Explorer" }]}
+        meta={
+          <span>
+            <b>{catalogueTotal.toLocaleString("en-IN")}</b> career{catalogueTotal === 1 ? "" : "s"} · free to search, save and compare
+          </span>
+        }
+      >
+        <form className="ce-results-search ce-head-search" role="search" method="get" action="/careers">
+          <Search aria-hidden="true" />
+          <input type="search" name="q" defaultValue={q} placeholder="Search careers, job titles or skills" aria-label="Search careers by title, alternative title or skill" autoComplete="off" maxLength={80} />
+          {family ? <input type="hidden" name="family" value={family} /> : null}
+          {industry ? <input type="hidden" name="industry" value={industry} /> : null}
+          {tag ? <input type="hidden" name="tag" value={tag} /> : null}
+          <button type="submit" className="ce-btn" data-variant="navy" data-size="sm">
+            Search
+          </button>
+        </form>
+      </WorkspaceHeader>
 
-      <section className="ce-section" id="all-careers" aria-labelledby="all-careers-title" style={{ scrollMarginTop: "calc(var(--nwh-offset) + 12px)" }}>
+      <section className="ce-section ce-section-tight" aria-label="Careers" style={{ scrollMarginTop: "calc(var(--nwh-offset) + 12px)" }}>
         <div className="ce-wrap">
-          {!isLanding ? (
-            <nav aria-label="Breadcrumb">
-              <ol className="ce-crumbs">
-                <li>
-                  <Link href="/careers">Career Explorer</Link>
-                </li>
-                <li aria-current="page">All careers</li>
-              </ol>
-            </nav>
-          ) : null}
-          <div className="ce-cat-head">
-            <div>
-              <Heading id="all-careers-title">All careers</Heading>
-              <p className="ce-cat-sub">
-                <b>
-                  {catalogueTotal} career{catalogueTotal === 1 ? "" : "s"}
-                </b>{" "}
-                to search, save and compare. No payment needed.
-              </p>
-            </div>
-            <span className="ce-pill">Free to browse</span>
-          </div>
-
           {categories.length > 0 ? (
-            <ul className="ce-families" aria-label="Browse by field">
+            <ul className="ce-chips" aria-label="Browse by field">
               {categories.map(({ family: f, count }) => (
                 <li key={f.familyKey}>
-                  <Link href={listHref({ family: f.familyKey })} className="ce-family" aria-current={family === f.familyKey ? "true" : undefined}>
-                    <CareerPhoto photo={getFamilyPhoto(f.familyKey)} sizes="(max-width: 640px) 62vw, (max-width: 900px) 50vw, 300px" decorative />
-                    <span className="ce-family-text">
-                      <strong>{f.name}</strong>
-                      <span>
-                        {count} career{count === 1 ? "" : "s"}
-                      </span>
-                    </span>
+                  <Link href={listHref({ ...current, family: family === f.familyKey ? undefined : f.familyKey })} className="ce-fchip" aria-current={family === f.familyKey ? "true" : undefined}>
+                    {f.name}
+                    <span>{count.toLocaleString("en-IN")}</span>
                   </Link>
                 </li>
               ))}
@@ -146,13 +129,6 @@ export default async function CareersPage({ searchParams }: CareersPageProps) {
             <CatalogueFilters values={current} families={families} industries={industries} tags={tags} />
             <div>
               <div className="ce-results-bar">
-                <form className="ce-results-search" role="search" method="get" action="/careers">
-                  <Search aria-hidden="true" />
-                  <input type="search" name="q" defaultValue={q} placeholder="Search careers" aria-label="Search careers by title" autoComplete="off" />
-                  {family ? <input type="hidden" name="family" value={family} /> : null}
-                  {industry ? <input type="hidden" name="industry" value={industry} /> : null}
-                  {tag ? <input type="hidden" name="tag" value={tag} /> : null}
-                </form>
                 <p className="ce-count" aria-live="polite">
                   <b>{results.total}</b>
                   career{results.total === 1 ? "" : "s"}
@@ -179,7 +155,7 @@ export default async function CareersPage({ searchParams }: CareersPageProps) {
                 <ul className="ce-grid">
                   {results.careers.map((career, i) => (
                     <li key={career.id}>
-                      <CareerExplorerCard career={career} extras={extras.get(career.id)} saved={savedIds.has(career.id)} priority={!isLanding && i < 3} />
+                      <CareerExplorerCard career={career} extras={extras.get(career.id)} saved={savedIds.has(career.id)} priority={i < 3} />
                     </li>
                   ))}
                 </ul>

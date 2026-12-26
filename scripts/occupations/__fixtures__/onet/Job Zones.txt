@@ -1,0 +1,2 @@
+O*NET-SOC Code	Job Zone	Date	Domain Source
+17-2121.00	4	08/2023	Analyst

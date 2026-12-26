@@ -68,11 +68,17 @@ export type Evidence = {
   subjects: { name: string; result: string; outOf: string }[];
   /** Documents the student says they already hold (free text). */
   documents: string[];
+  /**
+   * NW-FT03: an optional reference estimate from the International Grade
+   * Converter, used only for German-scale requirements. The original grade
+   * above is never replaced; the estimate always travels with its method.
+   */
+  convertedGerman: { value: string; original: string; method: string; version: string } | null;
 };
 
 export type EligibilityDraft = { version: 1; university: string; programme: string; programmeUrl: string; requirements: Requirement[]; evidence: Evidence };
 
-export const emptyEvidence = (): Evidence => ({ qualificationLevel: "", qualificationTitle: "", gradeScale: "", grade: "", gradeScaleMax: "", backlogs: "", tests: [], experienceMonths: "", hasAps: null, fieldConfirmed: false, subjects: [], documents: [] });
+export const emptyEvidence = (): Evidence => ({ qualificationLevel: "", qualificationTitle: "", gradeScale: "", grade: "", gradeScaleMax: "", backlogs: "", tests: [], experienceMonths: "", hasAps: null, fieldConfirmed: false, subjects: [], documents: [], convertedGerman: null });
 export const emptyEligibility = (): EligibilityDraft => ({ version: 1, university: "", programme: "", programmeUrl: "", requirements: [], evidence: emptyEvidence() });
 
 let seq = 0;
@@ -126,6 +132,7 @@ export function evidenceFromProfile(p: AcademicProfile): Evidence {
     fieldConfirmed: false,
     subjects: p.qualifications.flatMap((q) => q.subjects.filter((x) => x.name.trim()).map((x) => ({ name: x.name.trim(), result: x.result.trim(), outOf: x.outOf.trim() }))),
     documents: p.documents.map((d) => DOCUMENT_LABELS[d]),
+    convertedGerman: null,
   };
 }
 
@@ -173,6 +180,20 @@ function judge(r: Requirement, e: Evidence): Omit<CheckResult, "requirementId" |
       if (!e.grade.trim() || !e.gradeScale) return { evidence: "Not given", verdict: "unknown", reason: "Your grade is missing.", missing: ["Your grade and its scale"], nextAction: "Add your grade exactly as it is on your marksheet." };
       const g = num(e.grade);
       const have = `${e.grade.trim()} (${e.gradeScale === "cgpa_other" ? `out of ${e.gradeScaleMax || "?"}` : SCALE_LABELS[e.gradeScale]})`;
+      if (r.scale === "german" && e.convertedGerman) {
+        const est = num(e.convertedGerman.value);
+        if (est !== null) {
+          // German grades: lower is better. A reference estimate is never a confirmed result, so the verdict stays manual.
+          const side = est <= min ? "at or better than" : "worse than";
+          return {
+            evidence: `${have}; reference estimate ${e.convertedGerman.value} (German scale) by ${e.convertedGerman.method}`,
+            verdict: "manual",
+            reason: `Your reference estimate ${e.convertedGerman.value} is ${side} the minimum ${r.minimum.trim()}. It is an estimate from your original grade ${e.convertedGerman.original}; the university converts your grade officially.`,
+            missing: ["The university's official conversion of your grade"],
+            nextAction: est <= min ? "Check the programme's conversion rule (or uni-assist's assessment) to confirm." : "Check the programme's conversion rule; if your official grade is also below the minimum, look at programmes with a lower minimum.",
+          };
+        }
+      }
       const sameScale = r.scale === e.gradeScale && (r.scale !== "cgpa_other" || (r.scaleMax.trim() && r.scaleMax.trim() === e.gradeScaleMax.trim()));
       if (!sameScale || g === null) return { evidence: have, verdict: "manual", reason: "The requirement and your grade use different scales. Nextwise does not convert grades — the university uses its own conversion.", missing: ["The university's conversion of your grade"], nextAction: "Look for the university's grade conversion rule or ask the admissions office how it assesses your grade." };
       return g >= min ? { evidence: have, verdict: "meets", reason: "Your grade is at or above the minimum on the same scale.", missing: [], nextAction: "No action for this requirement." } : { evidence: have, verdict: "not_met", reason: "Your grade is below the minimum on the same scale.", missing: [], nextAction: "Check whether the programme considers other factors, or look at programmes with a lower minimum." };
@@ -313,6 +334,11 @@ export function parseEligibility(raw: unknown): EligibilityDraft | null {
       return typeof z.name === "string" ? [{ name: str(z.name, 120), result: str(z.result, 20), outOf: str(z.outOf, 10) }] : [];
     }),
     documents: (Array.isArray(e.documents) ? e.documents : []).filter((d): d is string => typeof d === "string").slice(0, 40).map((d) => d.slice(0, 200)),
+    convertedGerman: (() => {
+      const z = (e.convertedGerman ?? null) as Record<string, unknown> | null;
+      if (!z || typeof z.value !== "string" || !/^[1-4]\.\d$/.test(z.value)) return null;
+      return { value: z.value, original: str(z.original, 200), method: str(z.method, 120), version: str(z.version, 40) };
+    })(),
     tests: (Array.isArray(e.tests) ? e.tests : []).slice(0, 10).flatMap((t) => {
       const z = (t ?? {}) as Record<string, unknown>;
       return String(z.kind) in TEST_LABELS ? [{ kind: z.kind as TestKind, overall: str(z.overall, 10), lowestSection: str(z.lowestSection, 10), status: z.status === "booked" || z.status === "planned" ? z.status : "taken" }] : [];

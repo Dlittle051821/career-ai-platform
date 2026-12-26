@@ -11,7 +11,7 @@ const read = (rel: string) => readFileSync(path.join(SRC, rel), "utf8");
 const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "").replace(/\{\/\*[\s\S]*?\*\/\}/g, "");
 
 describe("Free Tools — the catalogue", () => {
-  it("holds exactly the eight approved tools, in the approved order and phases", () => {
+  it("holds exactly the ten approved tools (eight from FREE-TOOLS-V1, two from NW-FT03), in the approved order and phases", () => {
     expect(UPCOMING_TOOLS.map((t) => [t.name, t.phase])).toEqual([
       ["Country-Specific CV Studio", 1],
       ["Study Cost Calculator", 1],
@@ -21,14 +21,16 @@ describe("Free Tools — the catalogue", () => {
       ["Scholarship Explorer", 3],
       ["University Eligibility Pre-Check", 3],
       ["Career Reality Check", 3],
+      ["Study Loan Calculator", 4],
+      ["International Grade Converter", 4],
     ]);
   });
 
   it("every tool has a unique id and slug, a fixed route under /tools, an icon, outputs and a planned description", () => {
     expect(UPCOMING_TOOL_STATUS_LABEL).toBe("Coming Soon");
     expect(AVAILABLE_TOOL_STATUS_LABEL).toBe("Available");
-    expect(new Set(UPCOMING_TOOLS.map((t) => t.id)).size).toBe(8);
-    expect(new Set(UPCOMING_TOOLS.map((t) => t.slug)).size).toBe(8);
+    expect(new Set(UPCOMING_TOOLS.map((t) => t.id)).size).toBe(10);
+    expect(new Set(UPCOMING_TOOLS.map((t) => t.slug)).size).toBe(10);
     for (const tool of UPCOMING_TOOLS) {
       expect(tool.route, tool.id).toBe(`${FREE_TOOLS_PATH}/${tool.slug}`);
       expect(["ready", "in_development"], tool.id).toContain(tool.release);
@@ -83,6 +85,17 @@ describe("Free Tools — the catalogue", () => {
       expect(PUBLIC_PATTERNS.some((p) => p.test(old)), old).toBe(true);
       expect(UPCOMING_TOOLS.some((t) => t.route === old), old).toBe(false);
     }
+  });
+});
+
+describe("Free Tools — retired calculator redirects (NW-FT03)", () => {
+  it("only the grade calculators with a real successor redirect permanently to it; the rest keep going to the catalogue", async () => {
+    const { RETIRED_TOOL_REDIRECTS } = await import("../../next.config");
+    expect(RETIRED_TOOL_REDIRECTS).toEqual([
+      { source: "/tools/cgpa-to-gpa", destination: "/tools/international-grade-converter", permanent: true },
+      { source: "/tools/sgpa-to-percentage", destination: "/tools/international-grade-converter", permanent: true },
+    ]);
+    for (const r of RETIRED_TOOL_REDIRECTS) expect(UPCOMING_TOOLS.some((t) => t.route === r.destination)).toBe(true);
   });
 });
 

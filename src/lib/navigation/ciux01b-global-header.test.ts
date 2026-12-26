@@ -106,10 +106,15 @@ describe("CIUX-01B one page-hero system", () => {
     }
   });
 
-  it("the explorer and compare pages open with the shared hero", () => {
-    for (const rel of ["app/(site)/courses/page.tsx", "app/(site)/universities/page.tsx", "app/(site)/compare/page.tsx", "app/(site)/courses/compare/page.tsx"]) {
+  it("the explorer and compare pages open with a shared header (NW-FT03: the compact functional header on Courses and Universities)", () => {
+    for (const rel of ["app/(site)/compare/page.tsx", "app/(site)/courses/compare/page.tsx"]) {
       const code = strip(read(rel));
       expect(code, rel).toMatch(/<PageHero\s+size="compact"/);
+      expect(code, rel).not.toMatch(/<h1\b/);
+    }
+    for (const rel of ["app/(site)/courses/page.tsx", "app/(site)/universities/page.tsx"]) {
+      const code = strip(read(rel));
+      expect(code, rel).toMatch(/<WorkspaceHeader\b/);
       expect(code, rel).not.toMatch(/<h1\b/);
     }
   });
