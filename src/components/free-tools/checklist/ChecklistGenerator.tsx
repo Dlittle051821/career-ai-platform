@@ -159,9 +159,21 @@ function Generator() {
                       ) : null}
                       <details style={{ marginTop: 6 }}>
                         <summary className="ft-small" style={{ cursor: "pointer" }}>
-                          {i.notes[r.id] ? "Edit note" : "Add a note"}
+                          {i.notes[r.id] || i.dueOverrides[r.id] ? "Edit note or date" : "Add a note or your own date"}
                         </summary>
                         <TextArea label="Note" value={i.notes[r.id] ?? ""} onChange={(v) => set({ notes: { ...i.notes, [r.id]: v } })} rows={2} maxLength={1000} />
+                        {r.origin === "official" ? (
+                          <TextInput
+                            label="My date for this step"
+                            optional
+                            value={i.dueOverrides[r.id] ?? ""}
+                            onChange={(v) => set({ dueOverrides: { ...i.dueOverrides, [r.id]: v } })}
+                            error={err(`${r.id}.override`)}
+                            placeholder="2027-02-01"
+                            maxLength={10}
+                            hint="Replaces the suggested date. Leave empty to use the suggestion."
+                          />
+                        ) : null}
                       </details>
                     </div>
                   </div>

@@ -88,3 +88,18 @@ describe("Academic Profile — reuse and import", () => {
     expect(ok.documents).toEqual(["passport"]);
   });
 });
+
+describe("Academic Profile — subjects and technical skills", () => {
+  it("exports subject results exactly as printed and the student's skills", () => {
+    const p = emptyProfile();
+    p.qualifications[1] = { ...p.qualifications[1], institution: "DPS", subjects: [{ id: "s1", name: "Mathematics", result: "91", outOf: "100" }, { id: "s2", name: "Physics", result: "A1", outOf: "" }] };
+    p.skills = [{ id: "k1", name: "Python", level: "final-year project" }];
+    const text = modelText(academicModel(p, "26 December 2026"));
+    expect(text).toContain("91 / 100");
+    expect(text).toContain("A1");
+    expect(text).toContain("Python");
+    const back = parseAcademicProfile(JSON.parse(JSON.stringify(p)))!;
+    expect(back.qualifications[1].subjects).toHaveLength(2);
+    expect(back.skills[0].name).toBe("Python");
+  });
+});

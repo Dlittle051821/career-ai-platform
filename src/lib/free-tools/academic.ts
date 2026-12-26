@@ -52,7 +52,11 @@ export type Qualification = {
   gradeNote: string;
   backlogs: string;
   medium: string;
+  /** Subject-level results, each exactly as printed (e.g. 95 out of 100, or A1). */
+  subjects: SubjectResult[];
 };
+
+export type SubjectResult = { id: string; name: string; result: string; outOf: string };
 
 export type TestKind = "ielts_academic" | "toefl_ibt" | "pte_academic" | "duolingo" | "cambridge" | "gre" | "gmat" | "testdaf" | "goethe" | "delf_dalf" | "other";
 export const TEST_LABELS: Record<TestKind, string> = {
@@ -104,6 +108,8 @@ export type AcademicProfile = {
   tests: TestRecord[];
   experience: ExperienceRecord[];
   achievements: Achievement[];
+  /** Technical skills and tools, with the student's own description of their level. */
+  skills: { id: string; name: string; level: string }[];
   documents: DocumentHeld[];
   /** The student allows other Free Tools on this device to read this profile. Off by default. */
   shareWithTools: boolean;
@@ -113,13 +119,15 @@ let n = 0;
 const uid = (p: string) => `${p}${Date.now().toString(36)}${(n += 1).toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
 
 export const newQualification = (level: QualificationLevel = "bachelors"): Qualification => ({
-  id: uid("q"), level, title: "", institution: "", awardingBody: "", country: "India", start: "", end: "", status: "completed", scale: level === "class_10" || level === "class_12" ? "percentage" : "cgpa_10", grade: "", scaleMax: "", gradeNote: "", backlogs: "", medium: "",
+  id: uid("q"), level, title: "", institution: "", awardingBody: "", country: "India", start: "", end: "", status: "completed", scale: level === "class_10" || level === "class_12" ? "percentage" : "cgpa_10", grade: "", scaleMax: "", gradeNote: "", backlogs: "", medium: "", subjects: [],
 });
+export const newSubject = (): SubjectResult => ({ id: uid("s"), name: "", result: "", outOf: "" });
+export const newSkill = () => ({ id: uid("k"), name: "", level: "" });
 export const newTest = (): TestRecord => ({ id: uid("t"), kind: "ielts_academic", name: "", status: "taken", date: "", overall: "", parts: "", reference: "" });
 export const newExperience = (): ExperienceRecord => ({ id: uid("x"), kind: "internship", role: "", organisation: "", start: "", end: "", summary: "" });
 export const newAchievement = (): Achievement => ({ id: uid("a"), title: "", year: "", detail: "" });
 
-export const emptyProfile = (): AcademicProfile => ({ version: 1, fullName: "", targetLevel: "", targetField: "", qualifications: [newQualification("class_10"), newQualification("class_12"), newQualification("bachelors")], tests: [], experience: [], achievements: [], documents: [], shareWithTools: false });
+export const emptyProfile = (): AcademicProfile => ({ version: 1, fullName: "", targetLevel: "", targetField: "", qualifications: [newQualification("class_10"), newQualification("class_12"), newQualification("bachelors")], tests: [], experience: [], achievements: [], skills: [], documents: [], shareWithTools: false });
 
 // ----------------------------------------------------------------- grades
 const NUM = /^\d+(\.\d+)?$/;
@@ -244,7 +252,7 @@ export function academicModel(p: AcademicProfile, preparedOn: string): DocumentM
     title: "Grades are shown on their original scale.",
     text: "Nextwise has not converted any grade. Universities convert grades with their own rules.",
   });
-  const quals = [...p.qualifications].filter((q) => q.title.trim() || q.institution.trim() || q.grade.trim()).sort((a, b) => LEVEL_ORDER.indexOf(a.level) - LEVEL_ORDER.indexOf(b.level));
+  const quals = [...p.qualifications].filter((q) => q.title.trim() || q.institution.trim() || q.grade.trim() || q.subjects.some((x) => x.name.trim())).sort((a, b) => LEVEL_ORDER.indexOf(a.level) - LEVEL_ORDER.indexOf(b.level));
   if (quals.length) {
     blocks.push({ kind: "heading", level: 1, text: "Qualifications" });
     for (const q of quals) {
@@ -258,6 +266,16 @@ export function academicModel(p: AcademicProfile, preparedOn: string): DocumentM
       if (q.medium.trim()) rows.push(["Medium of instruction", q.medium.trim()]);
       blocks.push({ kind: "entry", when: [q.start.trim(), q.end.trim()].filter(Boolean).join(" – "), title: q.title.trim() || LEVEL_LABELS[q.level], subtitle: q.institution.trim() || undefined, bullets: [] });
       blocks.push({ kind: "keyValue", rows });
+      const subj = q.subjects.filter((x) => x.name.trim());
+      if (subj.length)
+        blocks.push({
+          kind: "table",
+          columns: [
+            { label: "Subject", width: 4 },
+            { label: "Result (as printed)", width: 2, align: "right" },
+          ],
+          rows: subj.map((x) => [x.name.trim(), [x.result.trim(), x.outOf.trim() && `/ ${x.outOf.trim()}`].filter(Boolean).join(" ")]),
+        });
     }
   }
   const tests = p.tests.filter((t) => t.overall.trim() || t.status !== "taken");
@@ -284,6 +302,11 @@ export function academicModel(p: AcademicProfile, preparedOn: string): DocumentM
   if (ach.length) {
     blocks.push({ kind: "heading", level: 1, text: "Achievements" });
     blocks.push({ kind: "bullets", items: ach.map((a) => [{ text: [a.title.trim(), a.year.trim() && `(${a.year.trim()})`, a.detail.trim() && `— ${a.detail.trim()}`].filter(Boolean).join(" ") }]) });
+  }
+  const sk = p.skills.filter((k) => k.name.trim());
+  if (sk.length) {
+    blocks.push({ kind: "heading", level: 1, text: "Technical skills" });
+    blocks.push({ kind: "keyValue", rows: sk.map((k) => [k.name.trim(), k.level.trim()] as const) });
   }
   blocks.push({ kind: "heading", level: 1, text: "Documents" });
   blocks.push({ kind: "checklist", items: (Object.keys(DOCUMENT_LABELS) as DocumentHeld[]).map((d) => ({ text: DOCUMENT_LABELS[d], done: p.documents.includes(d) })) });
@@ -334,10 +357,11 @@ export function parseAcademicProfile(raw: unknown): AcademicProfile | null {
     fullName: s(r.fullName, 120),
     targetLevel: pick(r.targetLevel, ["", "bachelors", "masters", "phd"] as const, ""),
     targetField: s(r.targetField, 160),
-    qualifications: arr(r.qualifications, 15).map((q) => ({ id: s(q.id, 60) || uid("q"), level: pick(q.level, levels, "other"), title: s(q.title, 200), institution: s(q.institution, 200), awardingBody: s(q.awardingBody, 200), country: s(q.country, 80), start: s(q.start, 10), end: s(q.end, 10), status: pick(q.status, ["completed", "ongoing", "expected"] as const, "completed"), scale: pick(q.scale, scales, "other"), grade: s(q.grade, 60), scaleMax: s(q.scaleMax, 10), gradeNote: s(q.gradeNote, 200), backlogs: s(q.backlogs, 5), medium: s(q.medium, 80) })),
+    qualifications: arr(r.qualifications, 15).map((q) => ({ id: s(q.id, 60) || uid("q"), level: pick(q.level, levels, "other"), title: s(q.title, 200), institution: s(q.institution, 200), awardingBody: s(q.awardingBody, 200), country: s(q.country, 80), start: s(q.start, 10), end: s(q.end, 10), status: pick(q.status, ["completed", "ongoing", "expected"] as const, "completed"), scale: pick(q.scale, scales, "other"), grade: s(q.grade, 60), scaleMax: s(q.scaleMax, 10), gradeNote: s(q.gradeNote, 200), backlogs: s(q.backlogs, 5), medium: s(q.medium, 80), subjects: arr(q.subjects, 30).map((x) => ({ id: s(x.id, 60) || uid("s"), name: s(x.name, 120), result: s(x.result, 20), outOf: s(x.outOf, 10) })) })),
     tests: arr(r.tests, 15).map((t) => ({ id: s(t.id, 60) || uid("t"), kind: pick(t.kind, kinds, "other"), name: s(t.name, 120), status: pick(t.status, ["taken", "booked", "planned"] as const, "taken"), date: s(t.date, 10), overall: s(t.overall, 20), parts: s(t.parts, 200), reference: s(t.reference, 60) })),
     experience: arr(r.experience, 20).map((e) => ({ id: s(e.id, 60) || uid("x"), kind: pick(e.kind, ["work", "internship", "research", "volunteering"] as const, "work"), role: s(e.role, 200), organisation: s(e.organisation, 200), start: s(e.start, 10), end: s(e.end, 10), summary: s(e.summary, 2000) })),
     achievements: arr(r.achievements, 30).map((a) => ({ id: s(a.id, 60) || uid("a"), title: s(a.title, 200), year: s(a.year, 10), detail: s(a.detail, 400) })),
+    skills: arr(r.skills, 40).map((k) => ({ id: s(k.id, 60) || uid("k"), name: s(k.name, 120), level: s(k.level, 120) })),
     documents: Array.isArray(r.documents) ? (r.documents.filter((d) => typeof d === "string" && d in DOCUMENT_LABELS) as DocumentHeld[]) : [],
     shareWithTools: r.shareWithTools === true,
   };

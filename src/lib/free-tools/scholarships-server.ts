@@ -17,11 +17,27 @@ async function clientKey(): Promise<string> {
 /** Published records only (RLS also limits anon to status = 'published'). verified_by is never selected. */
 export async function loadPublishedScholarships(): Promise<ScholarshipLoad> {
   if (!allow(await clientKey())) return { ok: false, reason: "rate_limited" };
-  const supabase = await createClient();
-  const { data, error } = await supabase.from("free_tool_scholarships").select(PUBLIC_COLUMNS).eq("status", "published").order("name").limit(500);
-  if (error) {
-    console.error("[free-tools] scholarships query failed", { code: error.code });
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase.from("free_tool_scholarships").select(PUBLIC_COLUMNS).eq("status", "published").order("name").limit(500);
+    if (error) {
+      console.error("[free-tools] scholarships query failed", { code: error.code });
+      return { ok: false, reason: "unavailable" };
+    }
+    return { ok: true, rows: (data ?? []) as unknown as PublicScholarship[] };
+  } catch {
+    console.error("[free-tools] scholarships query failed", { code: "network" });
     return { ok: false, reason: "unavailable" };
   }
-  return { ok: true, rows: (data ?? []) as unknown as PublicScholarship[] };
+}
+
+/** Whether the reviewed scholarship table can be read here (used so /tools never offers a tool whose data is missing). */
+export async function scholarshipsReachable(): Promise<boolean> {
+  try {
+    const supabase = await createClient();
+    const { error } = await supabase.from("free_tool_scholarships").select("id", { head: true, count: "exact" }).eq("status", "published").limit(1);
+    return !error;
+  } catch {
+    return false;
+  }
 }

@@ -7,6 +7,7 @@ import { costCountryName, costReportModel } from "@/lib/free-tools/cost-report";
 import { COST_COUNTRIES, VISA_FUNDS } from "@/lib/free-tools/data/visa-funds";
 import { crossRate, formatDisplay, parseCostOrZero, parseRate, percentOf, zero, CURRENCIES, type CurrencyCode, type Money } from "@/lib/free-tools/money";
 import { useLocalDraft } from "@/lib/free-tools/local-draft";
+import { DestinationCompare } from "./DestinationCompare";
 import { CheckboxField, ChoiceGroup, MoneyInput, NumberInput, SelectInput, TextInput } from "../fields";
 import { ConfirmDialog, ToastProvider, useToast } from "../feedback";
 import { EvidenceChip, Notice, SourceList } from "../evidence";
@@ -235,7 +236,8 @@ function Calculator({ rates }: { rates: ReferenceRatesProp }) {
                 { value: "programme", label: "in total for the programme" },
               ]}
             />
-            <MoneyInput label="Savings and family support" optional currency={c} value={i.funding.savings} onChange={(v) => setFunding({ savings: v })} error={err("funding.savings")} hint="The total available to you at the start." />
+            <MoneyInput label="Your own savings" optional currency={c} value={i.funding.savings} onChange={(v) => setFunding({ savings: v })} error={err("funding.savings")} hint="Available to you at the start." />
+            <MoneyInput label="Family support" optional currency={c} value={i.funding.family} onChange={(v) => setFunding({ family: v })} error={err("funding.family")} hint="The total your family will provide for the whole programme." />
             <MoneyInput label="Education loan" optional currency={c} value={i.funding.loan} onChange={(v) => setFunding({ loan: v })} error={err("funding.loan")} hint="The amount sanctioned, in this currency." />
             <MoneyInput label="Expected part-time income per month" optional currency={c} value={i.funding.partTimeMonthly} onChange={(v) => setFunding({ partTimeMonthly: v })} error={err("funding.partTimeMonthly")} />
             <CheckboxField
@@ -290,6 +292,7 @@ function Calculator({ rates }: { rates: ReferenceRatesProp }) {
             </div>
           ) : null}
         </section>
+        <DestinationCompare current={i} currentValid={valid} />
       </div>
 
       <aside className="ft-sticky" aria-label="Your budget">
@@ -415,7 +418,7 @@ function Calculator({ rates }: { rates: ReferenceRatesProp }) {
                       ) : null}
                       {result.visa.required && !result.visa.fundsCoverRequired ? (
                         <Notice tone="warning" title="Funds at the start may not cover the proof amount.">
-                          Your savings, loan and first-year scholarship add up to less than the amount to show. Plan how you will meet it.
+                          Your savings, family support, loan and first-year scholarship add up to less than the amount to show. Plan how you will meet it.
                         </Notice>
                       ) : null}
                     </>

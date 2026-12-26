@@ -45,8 +45,14 @@ export function SaveToStudio({ toolId, getPayload, defaultTitle, schemaVersion =
 
   async function save(asNew: boolean) {
     setBusy(true);
-    const res = await saveFreeToolDraft({ toolId, title, payload: getPayload(), id: asNew ? null : draftId, schemaVersion });
-    setBusy(false);
+    let res: Awaited<ReturnType<typeof saveFreeToolDraft>>;
+    try {
+      res = await saveFreeToolDraft({ toolId, title, payload: getPayload(), id: asNew ? null : draftId, schemaVersion });
+    } catch {
+      res = { ok: false, reason: "unavailable", message: "Could not reach Nextwise. Check your connection and try again — your work is still on this device." };
+    } finally {
+      setBusy(false);
+    }
     if (res.ok) {
       setDraftId(res.value.id);
       setSavedAt(new Date(res.value.updatedAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }));
@@ -91,7 +97,7 @@ export function useStudioDraft(toolId: string, onLoad: (payload: unknown, title:
   useEffect(() => {
     if (!id) return;
     let cancelled = false;
-    openFreeToolDraft(id, toolId).then((res) => {
+    openFreeToolDraft(id, toolId).catch(() => ({ ok: false as const, reason: "unavailable" as const, message: "Could not reach Nextwise to open this saved item. Check your connection and reload." })).then((res) => {
       if (cancelled) return;
       if (res.ok && onLoad(res.value.payload, res.value.title)) {
         setState("loaded");

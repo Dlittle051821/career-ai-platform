@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { CheckCircle2, AlertTriangle, HelpCircle, Plus, Trash2, UserRound } from "lucide-react";
+import { CheckCircle2, AlertTriangle, HelpCircle, Plus, Scale, Trash2, UserRound } from "lucide-react";
 import { ACADEMIC_TOOL_ID, LEVEL_LABELS, parseAcademicProfile, SCALE_LABELS, sharedProfile, TEST_LABELS, type GradeScale, type QualificationLevel, type TestKind } from "@/lib/free-tools/academic";
 import {
   DISCLAIMER,
@@ -15,6 +15,7 @@ import {
   REQUIREMENT_LABELS,
   runPrecheck,
   summarise,
+  summaryLine,
   VERDICT_LABELS,
   type EligibilityDraft,
   type Evidence,
@@ -23,7 +24,7 @@ import {
   type RequirementType,
 } from "@/lib/free-tools/eligibility";
 import { readLocalDraft, useLocalDraft } from "@/lib/free-tools/local-draft";
-import { CheckboxField, SelectInput, TextInput } from "../fields";
+import { CheckboxField, SelectInput, TextArea, TextInput } from "../fields";
 import { ConfirmDialog, ToastProvider, useToast } from "../feedback";
 import { Notice } from "../evidence";
 import { ExportButtons } from "../ExportButtons";
@@ -31,7 +32,7 @@ import { SaveToStudio, useStudioDraft } from "../SaveToStudio";
 
 const opts = <K extends string>(m: Record<K, string>) => (Object.keys(m) as K[]).map((value) => ({ value, label: m[value] }));
 const today = () => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" }).format(new Date());
-const VERDICT_ICON = { meets: CheckCircle2, gap: AlertTriangle, unknown: HelpCircle } as const;
+const VERDICT_ICON = { meets: CheckCircle2, not_met: AlertTriangle, unknown: HelpCircle, manual: Scale } as const;
 
 export function EligibilityPrecheck() {
   return (
@@ -132,6 +133,14 @@ function Precheck() {
                 {r.type === "experience" ? <TextInput label="Months required" value={r.months} onChange={(v) => setReq(r.id, { months: v })} maxLength={4} inputMode="numeric" /> : null}
                 {r.type === "backlogs" ? <TextInput label="Maximum backlogs" value={r.maximum} onChange={(v) => setReq(r.id, { maximum: v })} maxLength={3} inputMode="numeric" /> : null}
                 {r.type === "other" ? <TextInput span="all" label="Requirement" value={r.text} onChange={(v) => setReq(r.id, { text: v })} maxLength={300} /> : null}
+                {r.type === "subject" ? (
+                  <>
+                    <TextInput label="Subject" value={r.subject} onChange={(v) => setReq(r.id, { subject: v })} maxLength={120} placeholder="e.g. Mathematics" />
+                    <TextInput label="Minimum result" optional value={r.minimum} onChange={(v) => setReq(r.id, { minimum: v })} maxLength={10} inputMode="decimal" hint="Leave empty if the page only says the subject must have been studied." />
+                    <TextInput label="Out of" optional value={r.outOf} onChange={(v) => setReq(r.id, { outOf: v })} maxLength={10} inputMode="decimal" />
+                  </>
+                ) : null}
+                {r.type === "document" ? <TextInput span="all" label="Document" value={r.document} onChange={(v) => setReq(r.id, { document: v })} maxLength={200} placeholder="e.g. Letter of recommendation" /> : null}
                 <TextInput label="Link to the page" type="url" value={r.sourceUrl} onChange={(v) => setReq(r.id, { sourceUrl: v })} maxLength={500} placeholder="https://" />
                 <TextInput label="Date you checked it" value={r.verifiedOn} onChange={(v) => setReq(r.id, { verifiedOn: v })} maxLength={10} placeholder="2026-12-24" />
               </div>
@@ -185,6 +194,30 @@ function Precheck() {
               <CheckboxField id="el-field" checked={e.fieldConfirmed} onChange={(v) => setEv({ fieldConfirmed: v })} label="I have checked that my degree subject is in the required field" hint="Your own judgement — the university makes the final call." />
             </div>
           ) : null}
+          <h3 style={{ fontSize: 15, margin: "16px 0 6px" }}>Subject results</h3>
+          <p className="ft-small ft-muted" style={{ marginBottom: 8 }}>
+            Only if the programme names subjects. Enter results exactly as printed.
+          </p>
+          {e.subjects.map((x, idx) => (
+            <div key={idx} className="ft-fields" data-cols="3" style={{ alignItems: "end", marginBottom: 10 }}>
+              <TextInput label="Subject" value={x.name} onChange={(v) => setEv({ subjects: e.subjects.map((y, j) => (j === idx ? { ...y, name: v } : y)) })} maxLength={120} />
+              <TextInput label="Result" value={x.result} onChange={(v) => setEv({ subjects: e.subjects.map((y, j) => (j === idx ? { ...y, result: v } : y)) })} maxLength={20} />
+              <div style={{ display: "flex", gap: 8, alignItems: "flex-end" }}>
+                <div style={{ flex: 1 }}>
+                  <TextInput label="Out of" optional value={x.outOf} onChange={(v) => setEv({ subjects: e.subjects.map((y, j) => (j === idx ? { ...y, outOf: v } : y)) })} maxLength={10} />
+                </div>
+                <button type="button" className="ft-icon-btn" aria-label={`Remove ${x.name || "subject"}`} onClick={() => setEv({ subjects: e.subjects.filter((_, j) => j !== idx) })}>
+                  <Trash2 aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          ))}
+          <button type="button" className="ft-btn" data-variant="outline" data-size="sm" onClick={() => setEv({ subjects: [...e.subjects, { name: "", result: "", outOf: "100" }] })}>
+            <Plus aria-hidden="true" />
+            Add a subject result
+          </button>
+          <h3 style={{ fontSize: 15, margin: "16px 0 6px" }}>Documents you already have</h3>
+          <TextArea label="One document per line" optional value={e.documents.join("\n")} onChange={(v) => setEv({ documents: v.split("\n").map((d) => d.slice(0, 200)).slice(0, 40) })} rows={3} maxLength={4000} hint="E.g. Degree certificate, Passport, Letter of recommendation." />
           <h3 style={{ fontSize: 15, margin: "16px 0 6px" }}>Test results</h3>
           {e.tests.map((t, idx) => (
             <div key={idx} className="ft-fields" data-cols="3" style={{ alignItems: "end", marginBottom: 10 }}>
@@ -213,7 +246,7 @@ function Precheck() {
             Results
           </h2>
           <p className="ft-small ft-muted" style={{ margin: "4px 0 12px" }}>
-            {s.meets} meets · {s.gap} potential {s.gap === 1 ? "gap" : "gaps"} · {s.unknown} cannot be determined
+            {summaryLine(s)}
           </p>
           {results.length === 0 ? (
             <div className="ft-empty">

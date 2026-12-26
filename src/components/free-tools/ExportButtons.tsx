@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { FileDown, FileText, Printer } from "lucide-react";
 import type { DocumentModel } from "@/lib/free-tools/document/model";
 import { modelText } from "@/lib/free-tools/document/model";
@@ -28,6 +28,11 @@ export function ExportButtons({
 }) {
   const toast = useToast();
   const [busy, setBusy] = useState<null | "pdf" | "docx">(null);
+
+  // Load the export code once the page is idle, so downloads still work offline later.
+  useEffect(() => {
+    void import("@/lib/free-tools/document/download").then((m) => m.prefetchExportCode()).catch(() => undefined);
+  }, []);
 
   async function run(format: "pdf" | "docx") {
     if (disabledReason) return;

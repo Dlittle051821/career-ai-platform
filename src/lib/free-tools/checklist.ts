@@ -26,10 +26,12 @@ export type ChecklistInputs = {
   stage: ChecklistStage;
   done: string[];
   notes: Record<string, string>;
+  /** The student's own date for an item, replacing the suggested one. */
+  dueOverrides: Record<string, string>;
   programmeItems: ProgrammeItem[];
 };
 
-export const emptyChecklist = (): ChecklistInputs => ({ version: 1, country: "DE", degree: "masters", category: "indian", indianQualification: true, university: "", programme: "", programmeUrl: "", intakeStart: "", deadline: "", deadlineSourceUrl: "", deadlineVerifiedOn: "", stage: "prepare", done: [], notes: {}, programmeItems: [] });
+export const emptyChecklist = (): ChecklistInputs => ({ version: 1, country: "DE", degree: "masters", category: "indian", indianQualification: true, university: "", programme: "", programmeUrl: "", intakeStart: "", deadline: "", deadlineSourceUrl: "", deadlineVerifiedOn: "", stage: "prepare", done: [], notes: {}, dueOverrides: {}, programmeItems: [] });
 
 export type ChecklistRow = {
   id: string;
@@ -80,8 +82,9 @@ export function buildChecklist(i: ChecklistInputs): ChecklistRow[] {
       note: it.source ? it.note : ["General preparation step — check what your programme asks for.", it.note].filter(Boolean).join(" "),
       source: it.source,
       verifiedOn: it.source ? GUIDANCE_CHECKED_ON : undefined,
-      due: anchor && it.suggestWeeksBefore ? minusWeeks(anchor, it.suggestWeeksBefore.weeks) : undefined,
-      dueKind: anchor ? "suggested" : undefined,
+      ...(ISO_DATE.test(i.dueOverrides[it.id] ?? "")
+        ? { due: i.dueOverrides[it.id], dueKind: "entered" as const }
+        : { due: anchor && it.suggestWeeksBefore ? minusWeeks(anchor, it.suggestWeeksBefore.weeks) : undefined, dueKind: anchor ? ("suggested" as const) : undefined }),
       done: i.done.includes(it.id),
     };
   });
@@ -133,6 +136,7 @@ export function validateChecklist(i: ChecklistInputs): ChecklistIssue[] {
   if (i.deadline && !ISO_DATE.test(i.deadlineVerifiedOn)) out.push({ field: "deadlineVerifiedOn", message: "Add the date you checked it." });
   if (i.programmeUrl && !isHttps(i.programmeUrl)) out.push({ field: "programmeUrl", message: "Use the https link of the programme page." });
   if (ISO_DATE.test(i.deadline) && ISO_MONTH.test(i.intakeStart) && i.deadline > `${i.intakeStart}-31`) out.push({ field: "deadline", message: "The deadline is after the intake starts — check both dates." });
+  for (const [k, v] of Object.entries(i.dueOverrides)) if (v && !ISO_DATE.test(v)) out.push({ field: `${k}.override`, message: "Use a date like 2027-02-01." });
   for (const p of i.programmeItems) {
     if (p.sourceUrl && !isHttps(p.sourceUrl)) out.push({ field: `${p.id}.sourceUrl`, message: "Use an https link." });
     if (p.verifiedOn && !ISO_DATE.test(p.verifiedOn)) out.push({ field: `${p.id}.verifiedOn`, message: "Use a date like 2026-12-24." });
@@ -193,6 +197,8 @@ export function parseChecklist(raw: unknown): ChecklistInputs | null {
   const stage = STAGE_ORDER.find((s) => s === r.stage) ?? "prepare";
   if (!country || !degree || !category) return null;
   const notes: Record<string, string> = {};
+  const dueOverrides: Record<string, string> = {};
+  if (r.dueOverrides && typeof r.dueOverrides === "object") for (const [k, v] of Object.entries(r.dueOverrides as Record<string, unknown>).slice(0, 200)) if (typeof v === "string" && ISO_DATE.test(v)) dueOverrides[k.slice(0, 60)] = v;
   if (r.notes && typeof r.notes === "object") for (const [k, v] of Object.entries(r.notes as Record<string, unknown>).slice(0, 200)) if (typeof v === "string") notes[k.slice(0, 60)] = v.slice(0, 1000);
   return {
     version: 1, country, degree, category, stage,
@@ -201,6 +207,7 @@ export function parseChecklist(raw: unknown): ChecklistInputs | null {
     intakeStart: str(r.intakeStart, 7), deadline: str(r.deadline, 10), deadlineSourceUrl: str(r.deadlineSourceUrl, 500), deadlineVerifiedOn: str(r.deadlineVerifiedOn, 10),
     done: Array.isArray(r.done) ? r.done.filter((d): d is string => typeof d === "string").slice(0, 300).map((d) => d.slice(0, 60)) : [],
     notes,
+    dueOverrides,
     programmeItems: (Array.isArray(r.programmeItems) ? r.programmeItems : []).slice(0, 60).filter((x) => x && typeof x === "object").map((x) => {
       const y = x as Record<string, unknown>;
       return { id: str(y.id, 60) || `p${Math.random().toString(36).slice(2)}`, stage: STAGE_ORDER.find((s) => s === y.stage) ?? "prepare", text: str(y.text, 300), requirement: y.requirement === "potential" ? "potential" : "required", sourceUrl: str(y.sourceUrl, 500), verifiedOn: str(y.verifiedOn, 10), due: str(y.due, 10) };

@@ -11,6 +11,8 @@ import {
   fromNextwiseEducation,
   LEVEL_LABELS,
   newAchievement,
+  newSkill,
+  newSubject,
   newExperience,
   newQualification,
   newTest,
@@ -206,6 +208,32 @@ function Builder() {
                 {q.level !== "class_10" && q.level !== "class_12" ? <TextInput label="Backlogs" optional value={q.backlogs} onChange={(v) => setQ(q.id, { backlogs: v })} error={err(`${q.id}.backlogs`)} maxLength={5} inputMode="numeric" /> : null}
                 <TextInput label="Medium of instruction" optional value={q.medium} onChange={(v) => setQ(q.id, { medium: v })} maxLength={80} placeholder="e.g. English" />
               </div>
+              <details style={{ marginTop: 12 }} open={q.subjects.length > 0}>
+                <summary className="ft-label" style={{ cursor: "pointer" }}>
+                  Subject results ({q.subjects.length}) <span className="ft-opt">(optional)</span>
+                </summary>
+                <p className="ft-small ft-muted" style={{ margin: "6px 0 8px" }}>
+                  Add subjects a programme may ask about (e.g. Mathematics). Enter each result exactly as printed.
+                </p>
+                {q.subjects.map((x) => (
+                  <div key={x.id} className="ft-fields" data-cols="3" style={{ alignItems: "end", marginBottom: 8 }}>
+                    <TextInput label="Subject" value={x.name} onChange={(v) => setQ(q.id, { subjects: q.subjects.map((y) => (y.id === x.id ? { ...y, name: v } : y)) })} maxLength={120} />
+                    <TextInput label="Result" value={x.result} onChange={(v) => setQ(q.id, { subjects: q.subjects.map((y) => (y.id === x.id ? { ...y, result: v } : y)) })} maxLength={20} placeholder="e.g. 91 or A1" />
+                    <div style={{ display: "flex", gap: 8, alignItems: "flex-end" }}>
+                      <div style={{ flex: 1 }}>
+                        <TextInput label="Out of" optional value={x.outOf} onChange={(v) => setQ(q.id, { subjects: q.subjects.map((y) => (y.id === x.id ? { ...y, outOf: v } : y)) })} maxLength={10} placeholder="100" />
+                      </div>
+                      <button type="button" className="ft-icon-btn" aria-label={`Remove ${x.name || "subject"}`} onClick={() => setQ(q.id, { subjects: q.subjects.filter((y) => y.id !== x.id) })}>
+                        <Trash2 aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+                <button type="button" className="ft-btn" data-variant="outline" data-size="sm" onClick={() => setQ(q.id, { subjects: [...q.subjects, newSubject()] })}>
+                  <Plus aria-hidden="true" />
+                  Add subject
+                </button>
+              </details>
             </fieldset>
           ))}
           <div className="ft-actions" style={{ marginTop: 12 }}>
@@ -269,7 +297,7 @@ function Builder() {
           <div className="ft-panel-head">
             <div>
               <h2 id="ap-exp">
-                <span className="ft-step-no">4</span>Experience and achievements
+                <span className="ft-step-no">4</span>Experience, achievements and skills
               </h2>
               <p>Optional. Internships, research, work, awards, publications.</p>
             </div>
@@ -316,6 +344,24 @@ function Builder() {
               Add achievement
             </button>
           </div>
+          <h3 style={{ fontSize: 15, margin: "18px 0 6px" }}>Technical skills</h3>
+          {p.skills.map((k) => (
+            <div key={k.id} className="ft-fields" data-cols="2" style={{ alignItems: "end", marginBottom: 8 }}>
+              <TextInput label="Skill or tool" value={k.name} onChange={(v) => set({ skills: p.skills.map((x) => (x.id === k.id ? { ...x, name: v } : x)) })} maxLength={120} placeholder="e.g. Python, SolidWorks" />
+              <div style={{ display: "flex", gap: 8, alignItems: "flex-end" }}>
+                <div style={{ flex: 1 }}>
+                  <TextInput label="How you have used it" optional value={k.level} onChange={(v) => set({ skills: p.skills.map((x) => (x.id === k.id ? { ...x, level: v } : x)) })} maxLength={120} placeholder="e.g. final-year project" />
+                </div>
+                <button type="button" className="ft-icon-btn" aria-label={`Remove ${k.name || "skill"}`} onClick={() => set({ skills: p.skills.filter((x) => x.id !== k.id) })}>
+                  <Trash2 aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          ))}
+          <button type="button" className="ft-btn" data-variant="outline" data-size="sm" onClick={() => set({ skills: [...p.skills, newSkill()] })}>
+            <Plus aria-hidden="true" />
+            Add skill
+          </button>
         </section>
 
         <section className="ft-panel" aria-labelledby="ap-docs">

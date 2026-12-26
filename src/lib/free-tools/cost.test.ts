@@ -46,7 +46,7 @@ describe("Study Cost Calculator", () => {
     feesPeriod: "semester",
     monthly: { accommodation: "550", food: "250", transport: "60", insurance: "130", personal: "100", other: "" },
     oneTime: { visa: "75", travel: "650", setup: "500", other: "" },
-    funding: { scholarship: "300", scholarshipPeriod: "month", savings: "12000", loan: "", partTimeMonthly: "", countPartTime: false },
+    funding: { scholarship: "300", scholarshipPeriod: "month", savings: "12000", family: "", loan: "", partTimeMonthly: "", countPartTime: false },
     contingencyPct: "10",
   });
 
@@ -179,7 +179,7 @@ describe("Study Cost Calculator — report", () => {
     fees: "350",
     monthly: { accommodation: "550", food: "250", transport: "60", insurance: "130", personal: "100", other: "" },
     oneTime: { visa: "75", travel: "650", setup: "500", other: "" },
-    funding: { scholarship: "300", scholarshipPeriod: "month", savings: "12000", loan: "", partTimeMonthly: "", countPartTime: false },
+    funding: { scholarship: "300", scholarshipPeriod: "month", savings: "12000", family: "", loan: "", partTimeMonthly: "", countPartTime: false },
     inrRate: "105.5965",
     inrRateSource: "ECB euro reference rate",
     inrRateDate: "23 December 2026",
@@ -201,5 +201,33 @@ describe("Study Cost Calculator — report", () => {
     const doc = await PDFDocument.load(bytes);
     expect(doc.getPageCount()).toBe(pageCount);
     expect(doc.getTitle()).toBe("Study budget — Munich, Germany");
+  });
+});
+
+describe("Study Cost Calculator — family funding and destination comparison", () => {
+  it("counts family support once, as money available at the start", async () => {
+    const { computeCosts, EMPTY_COST_INPUTS } = await import("./cost");
+    const base = { ...EMPTY_COST_INPUTS, durationMonths: "12", monthly: { ...EMPTY_COST_INPUTS.monthly, accommodation: "1000" } };
+    const a = computeCosts({ ...base, funding: { ...base.funding, savings: "3000" } });
+    const b = computeCosts({ ...base, funding: { ...base.funding, savings: "3000", family: "2500" } });
+    expect(b.fundingTotal.minor - a.fundingTotal.minor).toBe(BigInt(250000));
+    expect(a.gapTotal.minor - b.gapTotal.minor).toBe(BigInt(250000));
+  });
+
+  it("compares destinations in their own currencies and shows INR only with the student's rate", async () => {
+    const { EMPTY_COST_INPUTS } = await import("./cost");
+    const { compareScenarios, parseScenarios } = await import("./cost-compare");
+    const de = { ...EMPTY_COST_INPUTS, country: "DE" as const, currency: "EUR" as const, city: "Munich", durationMonths: "24", monthly: { ...EMPTY_COST_INPUTS.monthly, accommodation: "700", food: "250" }, inrRate: "100", inrRateSource: "test rate" };
+    const se = { ...EMPTY_COST_INPUTS, country: "SE" as const, currency: "SEK" as const, city: "Lund", durationMonths: "24", monthly: { ...EMPTY_COST_INPUTS.monthly, accommodation: "6000", food: "3000" } };
+    const rows = compareScenarios([{ id: "a", label: "Munich", inputs: de }, { id: "b", label: "Lund", inputs: se }, { id: "c", label: "Bad", inputs: { ...se, durationMonths: "0" } }]);
+    // Independent arithmetic, default 10% contingency: (700 + 250) * 24 = 22,800; * 1.10 = 25,080.00 EUR; INR at 100 = 25,08,000.00
+    expect(rows[0]).toMatchObject({ currency: "EUR", months: 24, valid: true });
+    expect(rows[0].total?.minor).toBe(BigInt(2508000));
+    expect(rows[0].totalInInr?.minor).toBe(BigInt(250800000));
+    // (6000 + 3000) * 24 = 216,000; * 1.10 = 237,600.00 SEK, no INR because no rate
+    expect(rows[1].total).toMatchObject({ currency: "SEK", minor: BigInt(23760000) });
+    expect(rows[1].totalInInr).toBeNull();
+    expect(rows[2]).toMatchObject({ valid: false, total: null });
+    expect(parseScenarios(JSON.parse(JSON.stringify([{ id: "a", label: "Munich", inputs: de }, { junk: 1 }])))).toHaveLength(1);
   });
 });

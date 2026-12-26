@@ -16,9 +16,17 @@ export type CatalogueCard = { id: string; name: string; text: string; route: str
  */
 export function ToolCatalogue({ cards }: { cards: CatalogueCard[] }) {
   const [tab, setTab] = useState<"all" | FreeToolCategory>("all");
-  const shown = tab === "all" ? cards : cards.filter((c) => c.category === tab);
+  const [q, setQ] = useState("");
+  const query = q.trim().toLowerCase();
+  const shown = (tab === "all" ? cards : cards.filter((c) => c.category === tab)).filter((c) => !query || [c.name, c.text, ...c.outputs].some((t) => t.toLowerCase().includes(query)));
   return (
     <>
+      <div className="ft-field" style={{ maxWidth: 420, marginTop: 14 }}>
+        <label className="ft-label" htmlFor="ft-search">
+          Search tools
+        </label>
+        <input id="ft-search" className="ft-input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="e.g. CV, budget, scholarship" maxLength={60} autoComplete="off" />
+      </div>
       <div className="ft-tabs" role="group" aria-label="Filter tools by category">
         {(["all", "career", "study_abroad", "applications"] as const).map((t) => (
           <button key={t} type="button" aria-pressed={tab === t} onClick={() => setTab(t)}>
@@ -26,6 +34,11 @@ export function ToolCatalogue({ cards }: { cards: CatalogueCard[] }) {
           </button>
         ))}
       </div>
+      {shown.length === 0 ? (
+        <div className="ft-empty" style={{ marginTop: 16 }} role="status">
+          <p>No tool matches &ldquo;{q.trim()}&rdquo;. Try another word or choose All Tools.</p>
+        </div>
+      ) : null}
       <ul className="ft-cards" aria-live="polite">
         {shown.map((c) => {
           const Icon = TOOL_ICONS[c.icon];

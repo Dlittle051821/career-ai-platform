@@ -6,6 +6,7 @@ import { ToolCatalogue, type CatalogueCard } from "@/components/free-tools/ToolC
 import { DISCOVERY_SESSION_CTA } from "@/config/site";
 import { publicPageMetadata } from "@/config/seo";
 import { catalogueWithAvailability } from "@/lib/free-tools/availability";
+import { scholarshipsReachable } from "@/lib/free-tools/scholarships-server";
 import "@/styles/free-tools.css";
 
 export const dynamic = "force-dynamic";
@@ -23,8 +24,11 @@ export function generateMetadata(): Metadata {
  * link, only when it is released and switched on here. With nothing switched
  * on (the production default) this is the approved Coming Soon catalogue.
  */
-export default function FreeToolsPage() {
-  const catalogue = catalogueWithAvailability();
+export default async function FreeToolsPage() {
+  const listed = catalogueWithAvailability();
+  // A tool whose data source cannot be reached is not offered as available.
+  const schOk = listed.some((t) => t.slug === "scholarships" && t.available) ? await scholarshipsReachable() : true;
+  const catalogue = listed.map((t) => (t.slug === "scholarships" && !schOk ? { ...t, available: false } : t));
   const available = catalogue.filter((t) => t.available);
   const featured = available[0] ?? null;
   const cards: CatalogueCard[] = catalogue.map((t) => ({ id: t.id, name: t.name, text: t.available ? t.description : t.plannedDescription, route: t.route, category: t.category, icon: t.icon, outputs: t.outputs, available: t.available }));

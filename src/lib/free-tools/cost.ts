@@ -40,7 +40,7 @@ export type CostInputs = {
   feesPeriod: Period;
   monthly: { accommodation: string; food: string; transport: string; insurance: string; personal: string; other: string };
   oneTime: { visa: string; travel: string; setup: string; other: string };
-  funding: { scholarship: string; scholarshipPeriod: FundingPeriod; savings: string; loan: string; partTimeMonthly: string; countPartTime: boolean };
+  funding: { scholarship: string; scholarshipPeriod: FundingPeriod; savings: string; family: string; loan: string; partTimeMonthly: string; countPartTime: boolean };
   contingencyPct: "0" | "5" | "10" | "15";
   /** "1 <currency> = <rate> INR" as decimal text, with its source and date (entered or from the configured provider). */
   inrRate: string;
@@ -63,7 +63,7 @@ export const EMPTY_COST_INPUTS: CostInputs = {
   feesPeriod: "semester",
   monthly: { accommodation: "", food: "", transport: "", insurance: "", personal: "", other: "" },
   oneTime: { visa: "", travel: "", setup: "", other: "" },
-  funding: { scholarship: "", scholarshipPeriod: "month", savings: "", loan: "", partTimeMonthly: "", countPartTime: false },
+  funding: { scholarship: "", scholarshipPeriod: "month", savings: "", family: "", loan: "", partTimeMonthly: "", countPartTime: false },
   contingencyPct: "10",
   inrRate: "",
   inrRateSource: "",
@@ -101,7 +101,7 @@ export type VisaCheck = {
   livingFirstYear: Money;
   /** Your monthly living budget is below the authority's monthly assumption. */
   belowAuthorityMonthly: boolean;
-  /** Funds available at the start (savings + loan + first-year scholarship) cover the required amount. */
+  /** Funds available at the start (savings + family support + loan + first-year scholarship) cover the required amount. */
   fundsCoverRequired: boolean;
 };
 
@@ -159,6 +159,7 @@ export function validateCostInputs(i: CostInputs): FieldErrors {
   for (const [k, v] of Object.entries(i.oneTime)) money(`oneTime.${k}`, v);
   money("funding.scholarship", i.funding.scholarship);
   money("funding.savings", i.funding.savings);
+  money("funding.family", i.funding.family);
   money("funding.loan", i.funding.loan);
   money("funding.partTimeMonthly", i.funding.partTimeMonthly);
   if (i.inrRate.trim()) {
@@ -206,7 +207,7 @@ export function computeCosts(i: CostInputs): CostResult {
   const sch = amt(i.funding.scholarship);
   const schFirst = i.funding.scholarshipPeriod === "month" ? times(sch, firstYearMonths) : i.funding.scholarshipPeriod === "year" ? scale(sch, BigInt(firstYearMonths), BigInt(12)) : scale(sch, BigInt(firstYearMonths), BigInt(months));
   const schTotal = i.funding.scholarshipPeriod === "month" ? times(sch, months) : i.funding.scholarshipPeriod === "year" ? scale(sch, BigInt(months), BigInt(12)) : sch;
-  const upfront = add(amt(i.funding.savings), amt(i.funding.loan));
+  const upfront = sum(c, [amt(i.funding.savings), amt(i.funding.family), amt(i.funding.loan)]);
   const pt = i.funding.countPartTime ? amt(i.funding.partTimeMonthly) : zero(c);
   const fundingFirstYear = sum(c, [schFirst, upfront, times(pt, firstYearMonths)]);
   const fundingTotal = sum(c, [schTotal, upfront, times(pt, months)]);
@@ -297,6 +298,7 @@ export function parseCostInputs(raw: unknown): CostInputs | null {
       scholarship: str(fu.scholarship, ""),
       scholarshipPeriod: pick(fu.scholarshipPeriod, ["month", "year", "programme"] as const, "month"),
       savings: str(fu.savings, ""),
+      family: str(fu.family, ""),
       loan: str(fu.loan, ""),
       partTimeMonthly: str(fu.partTimeMonthly, ""),
       countPartTime: fu.countPartTime === true,

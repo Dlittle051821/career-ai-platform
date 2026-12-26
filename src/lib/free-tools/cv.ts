@@ -12,7 +12,7 @@ export type CvPurpose = "academic" | "internship" | "entry" | "experienced";
 export const CV_PURPOSES: { value: CvPurpose; label: string }[] = [
   { value: "academic", label: "University application" },
   { value: "internship", label: "Internship" },
-  { value: "entry", label: "Entry-level job" },
+  { value: "entry", label: "Graduate / entry-level job" },
   { value: "experienced", label: "Experienced professional" },
 ];
 

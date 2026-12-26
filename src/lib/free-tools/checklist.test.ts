@@ -67,3 +67,14 @@ describe("Application Checklist — dates and programme items", () => {
     expect(parseChecklist(JSON.parse(JSON.stringify(base({ country: "SE" }))))?.country).toBe("SE");
   });
 });
+
+describe("Application Checklist — the student's own dates", () => {
+  it("replaces a suggested date with the student's date, and ignores invalid ones", () => {
+    const i = { ...emptyChecklist(), country: "DE" as const, deadline: "2027-03-15", deadlineSourceUrl: "https://example.edu/a", deadlineVerifiedOn: "2026-12-24", dueOverrides: { "DE-aps": "2026-12-01", passport: "soon" } };
+    const rows = buildChecklist(i);
+    expect(rows.find((r) => r.id === "DE-aps")).toMatchObject({ due: "2026-12-01", dueKind: "entered" });
+    expect(rows.find((r) => r.id === "passport")?.dueKind).toBe("suggested");
+    expect(validateChecklist(i).map((x) => x.field)).toContain("passport.override");
+    expect(parseChecklist(JSON.parse(JSON.stringify(i)))?.dueOverrides).toEqual({ "DE-aps": "2026-12-01" });
+  });
+});

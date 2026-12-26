@@ -1,10 +1,11 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import { ToolPage } from "@/components/free-tools/ToolPage";
 import { CareerPicker } from "@/components/free-tools/career/CareerPicker";
 import { RealityExport } from "@/components/free-tools/career/RealityExport";
 import { Notice } from "@/components/free-tools/evidence";
-import { MAX_REALITY_CAREERS, OFFICIAL_EARNINGS_CHECKED_ON, OFFICIAL_EARNINGS_SOURCES, OPEN_QUESTIONS, parseSelection, toRealityView, type RealityView } from "@/lib/free-tools/career-reality";
+import { MAX_REALITY_CAREERS, NEXT_STEPS, NOT_RECORDED, OFFICIAL_EARNINGS_CHECKED_ON, OFFICIAL_EARNINGS_SOURCES, OPEN_QUESTIONS, parseSelection, toRealityView, type RealityView } from "@/lib/free-tools/career-reality";
 import { requireAvailableTool, toolMetadata } from "@/lib/free-tools/route";
 import { getCareerBySlug, getCareerOptionsForComparison, getRelatedCareers } from "@/lib/supabase/careers";
 import { createClient } from "@/lib/supabase/server";
@@ -111,6 +112,16 @@ export default async function CareerRealityCheckPage({ searchParams }: Props) {
                           <dd>{v.industries.join(", ")}</dd>
                         </>
                       ) : null}
+                      {NOT_RECORDED.map((t) => (
+                        <Fragment key={t}>
+                          <dt>{t}</dt>
+                          <dd>
+                            <span className="ft-chip" data-kind="unknown">
+                              Not recorded
+                            </span>
+                          </dd>
+                        </Fragment>
+                      ))}
                       <dt>Salary</dt>
                       <dd>
                         <span className="ft-chip" data-kind="unknown">No Nextwise figure</span> See the official statistics below.
@@ -162,6 +173,19 @@ export default async function CareerRealityCheckPage({ searchParams }: Props) {
                   </li>
                 ))}
               </ul>
+            </section>
+
+            <section className="ft-panel" aria-labelledby="cr-next">
+              <h2 id="cr-next" style={{ fontSize: 20 }}>
+                Next steps
+              </h2>
+              <ol style={{ margin: "8px 0 0", paddingLeft: 20 }}>
+                {NEXT_STEPS.map((n) => (
+                  <li key={n.href} style={{ marginTop: 4 }}>
+                    <Link href={n.href}>{n.label}</Link>
+                  </li>
+                ))}
+              </ol>
             </section>
 
             <section className="ft-panel" aria-labelledby="cr-unknown">

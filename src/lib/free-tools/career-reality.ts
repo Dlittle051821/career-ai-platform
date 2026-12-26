@@ -36,6 +36,18 @@ export const OPEN_QUESTIONS = [
   "How many openings there are for international graduates right now.",
 ];
 
+/** Topics the directory does not record. Shown as "not recorded", never filled in. */
+export const NOT_RECORDED = ["Typical working hours", "Career progression and seniority levels", "Common professional challenges"];
+
+/** Practical next steps, all free. */
+export const NEXT_STEPS: { label: string; href: string }[] = [
+  { label: "Read the full profile in Career Explorer", href: "/careers" },
+  { label: "Check pay for your destination at the official statistics office (links below)", href: "#cr-salary" },
+  { label: "Write a CV in the format your destination expects", href: "/tools/cv-studio" },
+  { label: "Cost the degree that leads to this career", href: "/tools/study-cost-calculator" },
+  { label: "Talk your options through in a free counselling session", href: "/book-counselling" },
+];
+
 export type RealityView = {
   slug: string;
   title: string;
@@ -113,6 +125,10 @@ export function realityModel(views: RealityView[], preparedOn: string): Document
   blocks.push({ kind: "heading", level: 1, text: "Salary" });
   blocks.push({ kind: "notice", title: "No salary figures from Nextwise.", text: "Read earnings at the national statistics offices below — each states its own year, definitions and coverage." });
   blocks.push({ kind: "sources", title: `Official earnings statistics (checked ${OFFICIAL_EARNINGS_CHECKED_ON})`, items: OFFICIAL_EARNINGS_SOURCES.map((s) => ({ label: `${s.country} — ${s.publisher}: ${s.label} (${s.covers})`, url: s.url })) });
+  blocks.push({ kind: "heading", level: 1, text: "Not recorded in the Nextwise directory" });
+  blocks.push({ kind: "bullets", items: NOT_RECORDED.map((q) => [{ text: q }]) });
+  blocks.push({ kind: "heading", level: 1, text: "Next steps" });
+  blocks.push({ kind: "bullets", items: NEXT_STEPS.filter((n) => !n.href.startsWith("#")).map((n) => [{ text: n.label }]) });
   blocks.push({ kind: "heading", level: 1, text: "Still to find out" });
   blocks.push({ kind: "bullets", items: OPEN_QUESTIONS.map((q) => [{ text: q }]) });
   return {

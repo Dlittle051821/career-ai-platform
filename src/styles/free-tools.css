@@ -306,7 +306,8 @@
 .ft-verdict { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 13.5px; }
 .ft-verdict svg { width: 16px; height: 16px; }
 .ft-verdict[data-v="meets"] { color: #1a6836; }
-.ft-verdict[data-v="gap"] { color: #8f1d14; }
+.ft-verdict[data-v="not_met"] { color: #8f1d14; }
+.ft-verdict[data-v="manual"] { color: #6b4500; }
 .ft-verdict[data-v="unknown"] { color: #2B3352; }
 
 @media (prefers-reduced-motion: reduce) {

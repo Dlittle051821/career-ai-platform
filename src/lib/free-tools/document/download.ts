@@ -73,3 +73,18 @@ export async function measurePdfPages(model: DocumentModel): Promise<number | nu
     return null;
   }
 }
+
+/**
+ * Warms the export code once the tool page is idle, so a download still works
+ * if the connection drops later. Runs only on tool pages (never on /tools).
+ */
+export function prefetchExportCode(): void {
+  const run = () => {
+    void import("./pdf").catch(() => undefined);
+    void import("./docx").catch(() => undefined);
+  };
+  if (typeof window === "undefined") return;
+  const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
+  if (w.requestIdleCallback) w.requestIdleCallback(run, { timeout: 4000 });
+  else setTimeout(run, 2500);
+}
