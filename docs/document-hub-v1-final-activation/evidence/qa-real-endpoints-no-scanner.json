@@ -1,0 +1,371 @@
+{
+  "project": "ynwzijulzksmrcwdhudv",
+  "at": "2026-12-18T07:14:56.587Z",
+  "mode": "no-scanner",
+  "results": [
+    {
+      "id": "P1",
+      "name": "student A can load their Hub",
+      "expected": "snapshot",
+      "actual": "accepted",
+      "pass": true
+    },
+    {
+      "id": "P2",
+      "name": "uploads are open (admin switch on + live scanner heartbeat)",
+      "expected": "uploads_open = true",
+      "actual": "true",
+      "pass": true
+    },
+    {
+      "id": "P3",
+      "name": "checklist comes from the profile (Bachelor's transcripts, APS for Germany)",
+      "expected": "both present",
+      "actual": "class_10_marksheet,class_12_marksheet,bachelors_transcript,cv,passport,class_10_certificate,class_12_certificate,english_test,sop,motivation_letter,recommendation_letter,aps_certificate,university_form,german_certificate,additional_qualification,other_language,portfolio,work_experience,other_application_document",
+      "pass": true
+    },
+    {
+      "id": "N01",
+      "name": "anonymous cannot call the Hub API",
+      "expected": "permission denied",
+      "actual": "42501 permission denied for function document_hub_get_mine",
+      "pass": true
+    },
+    {
+      "id": "N02",
+      "name": "anonymous cannot list stored documents",
+      "expected": "error or empty",
+      "actual": "accepted 0",
+      "pass": true
+    },
+    {
+      "id": "N03",
+      "name": "student cannot use the admin uploads switch",
+      "expected": "refused",
+      "actual": "42501 Only an admin can change this setting.",
+      "pass": true
+    },
+    {
+      "id": "N04",
+      "name": "student cannot impersonate the scanner",
+      "expected": "refused",
+      "actual": "42501 permission denied for function document_hub_scanner_heartbeat",
+      "pass": true
+    },
+    {
+      "id": "N05",
+      "name": "finance-only staff cannot load a student's documents",
+      "expected": "Document not found / refused",
+      "actual": "P0002 Student not found.",
+      "pass": true
+    },
+    {
+      "id": "N06",
+      "name": "student cannot upload to an unreserved quarantine path",
+      "expected": "storage RLS refusal",
+      "actual": "AccessDenied new row violates row-level security policy",
+      "pass": true
+    },
+    {
+      "id": "N07",
+      "name": "nobody can upload straight into the clean bucket",
+      "expected": "storage RLS refusal",
+      "actual": "AccessDenied new row violates row-level security policy",
+      "pass": true
+    },
+    {
+      "id": "N08",
+      "name": "another student cannot upload into A's reserved path",
+      "expected": "storage RLS refusal",
+      "actual": "AccessDenied new row violates row-level security policy",
+      "pass": true
+    },
+    {
+      "id": "U01",
+      "name": "student uploads to their reserved path through the Storage API",
+      "expected": "accepted",
+      "actual": "accepted",
+      "pass": true
+    },
+    {
+      "id": "N09",
+      "name": "a reused reservation cannot overwrite the stored file (upsert)",
+      "expected": "refused",
+      "actual": "AccessDenied new row violates row-level security policy",
+      "pass": true
+    },
+    {
+      "id": "U02",
+      "name": "finalise records the file, pending scan; retry returns the same file",
+      "expected": "same id, pending",
+      "actual": "accepted",
+      "pass": true
+    },
+    {
+      "id": "N10",
+      "name": "a pending (unscanned) file cannot be opened",
+      "expected": "Document not found.",
+      "actual": "P0002 Document not found.",
+      "pass": true
+    },
+    {
+      "id": "N11",
+      "name": "quarantine is not listable/readable, even by the uploader",
+      "expected": "error or empty",
+      "actual": "accepted",
+      "pass": true
+    },
+    {
+      "id": "N12",
+      "name": "no signed link for a quarantined file",
+      "expected": "refused",
+      "actual": "NoSuchKey Object not found",
+      "pass": true
+    },
+    {
+      "id": "N16",
+      "name": "a student cannot review/approve their own document",
+      "expected": "refused",
+      "actual": "P0002 Document not found.",
+      "pass": true
+    },
+    {
+      "id": "N17",
+      "name": "a student cannot change review state through the table API",
+      "expected": "permission denied",
+      "actual": "42501 permission denied for table student_documents",
+      "pass": true
+    },
+    {
+      "id": "N18",
+      "name": "an unassigned counsellor cannot review",
+      "expected": "refused",
+      "actual": "P0002 Document not found.",
+      "pass": true
+    },
+    {
+      "id": "R00",
+      "name": "the assigned counsellor cannot review a file that has not passed the scan",
+      "expected": "55000 refused",
+      "actual": "55000 This file has not passed the security check yet.",
+      "pass": true
+    },
+    {
+      "id": "A00",
+      "name": "the assigned counsellor can load the student's Document Hub (pending file listed)",
+      "expected": "snapshot with the pending file",
+      "actual": "accepted",
+      "pass": true
+    },
+    {
+      "id": "N20",
+      "name": "caseload ownership cannot be reassigned (CC-25 guard)",
+      "expected": "refused",
+      "actual": "42501 The student on a caseload record cannot be changed.",
+      "pass": true
+    },
+    {
+      "id": "P4",
+      "name": "counsellor can see the student's QA application",
+      "expected": "1 application",
+      "actual": "accepted",
+      "pass": true
+    },
+    {
+      "id": "S01",
+      "name": "staff drafts an offer letter linked to the application (upload through Storage)",
+      "expected": "accepted",
+      "actual": "accepted",
+      "pass": true
+    },
+    {
+      "id": "S02",
+      "name": "the student cannot see the draft",
+      "expected": "0 shared",
+      "actual": "",
+      "pass": true
+    },
+    {
+      "id": "N26",
+      "name": "an unassigned counsellor cannot publish another counsellor's student's letter",
+      "expected": "refused",
+      "actual": "P0002 Document not found.",
+      "pass": true
+    },
+    {
+      "id": "N22",
+      "name": "publishing requires confirming the correct student",
+      "expected": "refused",
+      "actual": "22023 Confirm the student who should receive this document.",
+      "pass": true
+    },
+    {
+      "id": "S03",
+      "name": "cannot publish while the letter is still pending its scan",
+      "expected": "55000 refused",
+      "actual": "55000 The file has not passed the security check yet.",
+      "pass": true
+    },
+    {
+      "id": "N23",
+      "name": "drafting/attempted publishing does not change the application",
+      "expected": "unchanged",
+      "actual": "{\"stage\":\"preparing\",\"decision_status\":\"pending\",\"offer_type\":null}",
+      "pass": true
+    },
+    {
+      "id": "U03",
+      "name": "needs a file the scanner has passed or rejected",
+      "expected": "-",
+      "actual": "NOT EXECUTED — no scanner attached to this project",
+      "pass": null
+    },
+    {
+      "id": "U04",
+      "name": "needs a file the scanner has passed or rejected",
+      "expected": "-",
+      "actual": "NOT EXECUTED — no scanner attached to this project",
+      "pass": null
+    },
+    {
+      "id": "N13B",
+      "name": "needs a file the scanner has passed or rejected",
+      "expected": "-",
+      "actual": "NOT EXECUTED — no scanner attached to this project",
+      "pass": null
+    },
+    {
+      "id": "N13D",
+      "name": "needs a file the scanner has passed or rejected",
+      "expected": "-",
+      "actual": "NOT EXECUTED — no scanner attached to this project",
+      "pass": null
+    },
+    {
+      "id": "N13F",
+      "name": "needs a file the scanner has passed or rejected",
+      "expected": "-",
+      "actual": "NOT EXECUTED — no scanner attached to this project",
+      "pass": null
+    },
+    {
+      "id": "A01C",
+      "name": "needs a file the scanner has passed or rejected",
+      "expected": "-",
+      "actual": "NOT EXECUTED — no scanner attached to this project",
+      "pass": null
+    },
+    {
+      "id": "A01X",
+      "name": "needs a file the scanner has passed or rejected",
+      "expected": "-",
+      "actual": "NOT EXECUTED — no scanner attached to this project",
+      "pass": null
+    },
+    {
+      "id": "N14",
+      "name": "needs a file the scanner has passed or rejected",
+      "expected": "-",
+      "actual": "NOT EXECUTED — no scanner attached to this project",
+      "pass": null
+    },
+    {
+      "id": "N15",
+      "name": "needs a file the scanner has passed or rejected",
+      "expected": "-",
+      "actual": "NOT EXECUTED — no scanner attached to this project",
+      "pass": null
+    },
+    {
+      "id": "R01",
+      "name": "needs a file the scanner has passed or rejected",
+      "expected": "-",
+      "actual": "NOT EXECUTED — no scanner attached to this project",
+      "pass": null
+    },
+    {
+      "id": "N19",
+      "name": "needs a file the scanner has passed or rejected",
+      "expected": "-",
+      "actual": "NOT EXECUTED — no scanner attached to this project",
+      "pass": null
+    },
+    {
+      "id": "R02",
+      "name": "needs a file the scanner has passed or rejected",
+      "expected": "-",
+      "actual": "NOT EXECUTED — no scanner attached to this project",
+      "pass": null
+    },
+    {
+      "id": "R03",
+      "name": "needs a file the scanner has passed or rejected",
+      "expected": "-",
+      "actual": "NOT EXECUTED — no scanner attached to this project",
+      "pass": null
+    },
+    {
+      "id": "R04",
+      "name": "needs a file the scanner has passed or rejected",
+      "expected": "-",
+      "actual": "NOT EXECUTED — no scanner attached to this project",
+      "pass": null
+    },
+    {
+      "id": "U05",
+      "name": "needs a file the scanner has passed or rejected",
+      "expected": "-",
+      "actual": "NOT EXECUTED — no scanner attached to this project",
+      "pass": null
+    },
+    {
+      "id": "N21",
+      "name": "needs a file the scanner has passed or rejected",
+      "expected": "-",
+      "actual": "NOT EXECUTED — no scanner attached to this project",
+      "pass": null
+    },
+    {
+      "id": "S04",
+      "name": "needs a file the scanner has passed or rejected",
+      "expected": "-",
+      "actual": "NOT EXECUTED — no scanner attached to this project",
+      "pass": null
+    },
+    {
+      "id": "S05",
+      "name": "needs a file the scanner has passed or rejected",
+      "expected": "-",
+      "actual": "NOT EXECUTED — no scanner attached to this project",
+      "pass": null
+    },
+    {
+      "id": "S06",
+      "name": "needs a file the scanner has passed or rejected",
+      "expected": "-",
+      "actual": "NOT EXECUTED — no scanner attached to this project",
+      "pass": null
+    },
+    {
+      "id": "N24",
+      "name": "needs a file the scanner has passed or rejected",
+      "expected": "-",
+      "actual": "NOT EXECUTED — no scanner attached to this project",
+      "pass": null
+    },
+    {
+      "id": "S07",
+      "name": "needs a file the scanner has passed or rejected",
+      "expected": "-",
+      "actual": "NOT EXECUTED — no scanner attached to this project",
+      "pass": null
+    },
+    {
+      "id": "N25",
+      "name": "needs a file the scanner has passed or rejected",
+      "expected": "-",
+      "actual": "NOT EXECUTED — no scanner attached to this project",
+      "pass": null
+    }
+  ]
+}

@@ -12,31 +12,63 @@
  * clamdscan/clamscan convention). Each cycle starts with an EICAR self-test; if the engine fails it, no heartbeat is
  * sent and uploads close automatically within 10 minutes (0027). Also expires abandoned upload reservations and
  * deletes their quarantine copies.
+ *
+ * Optional: DOCUMENT_SCANNER_TIMEOUT_MS (per scan, default 120000; a scan that does not answer in time is killed and
+ * treated as a scanner error — the file stays pending, never clean), DOCUMENT_SCANNER_INTERVAL_MS (default 30000),
+ * DOCUMENT_SCANNER_STATUS_FILE (JSON written after every cycle, read by scanner-health.ts --local for process
+ * supervision). With --once the exit code is 1 when the engine is unhealthy or the cycle failed.
  */
 import { spawn } from "node:child_process";
+import { renameSync, writeFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { engineHealthy, scanCycle, type EngineVerdict, type PendingFile, type ScannerDeps } from "../../src/lib/document-hub/scanner-core";
 
 const url = process.env.SUPABASE_URL;
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const command = process.env.DOCUMENT_SCANNER_COMMAND ?? "clamdscan --no-summary --stdout -";
+const scanTimeoutMs = Math.max(1000, Number(process.env.DOCUMENT_SCANNER_TIMEOUT_MS ?? 120_000) || 120_000);
+const intervalMs = Math.max(5000, Number(process.env.DOCUMENT_SCANNER_INTERVAL_MS ?? 30_000) || 30_000);
+const statusFile = process.env.DOCUMENT_SCANNER_STATUS_FILE;
 
-function run(cmd: string, input?: Uint8Array): Promise<{ code: number; out: string }> {
+/** Runs the scan command with the file on stdin. Never waits forever: after timeoutMs the process is killed and the
+ *  result is code 124 (an error verdict — the file is left pending, never marked clean). */
+function run(cmd: string, input: Uint8Array | undefined, timeoutMs: number): Promise<{ code: number; out: string }> {
   return new Promise((resolve) => {
     const [bin, ...args] = cmd.split(/\s+/).filter(Boolean);
     const p = spawn(bin!, args, { stdio: ["pipe", "pipe", "pipe"] });
     let out = "";
+    let done = false;
+    const finish = (r: { code: number; out: string }) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      resolve(r);
+    };
+    const timer = setTimeout(() => {
+      p.kill("SIGKILL");
+      finish({ code: 124, out: `scan command timed out after ${timeoutMs} ms` });
+    }, timeoutMs);
     p.stdout.on("data", (d) => (out += d));
     p.stderr.on("data", (d) => (out += d));
-    p.on("error", (e) => resolve({ code: 127, out: String(e) }));
-    p.on("close", (code) => resolve({ code: code ?? 2, out }));
+    p.on("error", (e) => finish({ code: 127, out: String(e) }));
+    p.on("close", (code) => finish({ code: code ?? 2, out }));
     p.stdin.on("error", () => {});
     p.stdin.end(input ? Buffer.from(input) : undefined);
   });
 }
 
+function writeStatus(status: Record<string, unknown>) {
+  if (!statusFile) return;
+  try {
+    writeFileSync(`${statusFile}.tmp`, JSON.stringify({ at: new Date().toISOString(), ...status }));
+    renameSync(`${statusFile}.tmp`, statusFile);
+  } catch {
+    console.log(new Date().toISOString(), "could not write the status file");
+  }
+}
+
 async function scan(bytes: Uint8Array): Promise<EngineVerdict> {
-  const { code, out } = await run(command, bytes);
+  const { code, out } = await run(command, bytes, scanTimeoutMs);
   if (code === 0) return { kind: "clean" };
   if (code === 1) return { kind: "infected", signature: (/:\s*(.+?)\s+FOUND/.exec(out)?.[1] ?? "detected").slice(0, 120) };
   return { kind: "error", detail: out.slice(0, 200) };
@@ -79,7 +111,7 @@ async function main() {
     },
     scan,
     async engineName() {
-      const { out } = await run(`${command.split(/\s+/)[0]} --version`);
+      const { out } = await run(`${command.split(/\s+/)[0]} --version`, undefined, 10_000);
       return out.trim().split("\n")[0]?.slice(0, 80) || "malware scanner";
     },
     log: (line) => console.log(new Date().toISOString(), line),
@@ -99,9 +131,13 @@ async function main() {
       return null;
     });
     if (r) deps.log(`cycle: healthy=${r.healthy} clean=${r.clean} rejected=${r.rejected} errors=${r.errors}`);
+    writeStatus(r ? { healthy: r.healthy, clean: r.clean, rejected: r.rejected, errors: r.errors } : { healthy: false, failed: true });
     await cleanup().catch(() => deps.log("cleanup failed"));
-    if (once) break;
-    await new Promise((res) => setTimeout(res, 30_000));
+    if (once) process.exit(r && r.healthy ? 0 : 1);
+    await new Promise((res) => setTimeout(res, intervalMs));
   }
 }
-void main();
+main().catch((e: unknown) => {
+  console.error(new Date().toISOString(), `scanner stopped: ${e instanceof Error ? e.message : String(e)}`);
+  process.exit(1);
+});

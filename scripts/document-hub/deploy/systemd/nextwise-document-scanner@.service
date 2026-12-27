@@ -1,0 +1,38 @@
+# Nextwise Document Hub malware-scanner worker. One instance per environment:
+#   systemctl enable --now nextwise-document-scanner@qa  nextwise-document-scanner@production
+[Unit]
+Description=Nextwise Document Hub scanner (%i)
+After=network-online.target clamav-daemon.service
+Wants=network-online.target
+Requires=clamav-daemon.service
+
+[Service]
+Type=simple
+User=nextwise-scanner
+Group=nextwise-scanner
+SupplementaryGroups=clamav
+EnvironmentFile=/etc/nextwise/document-scanner-%i.env
+ExecStart=/usr/bin/node /opt/nextwise-scanner/scanner.mjs
+Restart=always
+RestartSec=10
+StateDirectory=nextwise-scanner/%i
+WorkingDirectory=/opt/nextwise-scanner
+# Hardening: no privilege gain, read-only system, private /tmp, no home access.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+MemoryMax=512M
+# Logs go to the journal; the worker never prints keys, file names or student ids.
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
