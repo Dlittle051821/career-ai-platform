@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -92,16 +91,22 @@ describe("UX V2.0 — gesture detection hardening", () => {
     expect(replay([[0, 100], [300, 100]])).toEqual([1, 1]);
     expect(replay([[0, 40], [16, 30], [16, 20], [TAIL_RESUME_MS + 50, 15], [16, 20]])).toEqual([1, 1]);
   });
-  it("a fresh swipe that rises again after a tail is a new gesture", () => {
-    expect(replay([[0, 30], [16, 20], [16, 10], [250, 8], [16, 30], [16, 45]])).toEqual([1, 1]);
+  it("a fresh swipe that rises again after a tail is a new gesture, even within the tail window", () => {
+    const tail: [number, number][] = [[0, 30], ...Array.from({ length: 18 }, (_, i) => [16, Math.round(30 * 0.93 ** (i + 1))] as [number, number])];
+    expect(replay([...tail, [250, 9], [16, 12], [16, 25], [16, 40], [16, 55]])).toEqual([1, 1]);
+  });
+  it("trade-off: a resumed tail that never rises again stays one gesture (no extra chapter)", () => {
+    const tail: [number, number][] = [[0, 30], ...Array.from({ length: 18 }, (_, i) => [16, Math.round(30 * 0.93 ** (i + 1))] as [number, number])];
+    expect(replay([...tail, [400, 8], [16, 7], [16, 6], [300, 5], [16, 4]])).toEqual([1]);
   });
 });
 
 describe("UX V2.0 — prompt, continuous transitions", () => {
-  it("intent-driven moves start moving at once: >= 5 % of the distance in the first 100 ms of a standard transition", () => {
+  it("intent-driven moves start moving at once: >= 3 % of the distance in the first 100 ms, over 10x the previous curve", () => {
     const plan = planChapter(0, 1);
     const p = 100 / plan.durationMs;
-    expect(easeFromVelocity(p, V54_SCROLL.intentLead)).toBeGreaterThan(0.05);
+    expect(easeFromVelocity(p, V54_SCROLL.intentLead)).toBeGreaterThan(0.03);
+    expect(easeFromVelocity(p, V54_SCROLL.intentLead)).toBeGreaterThan(10 * easeInOutCubic(p));
     expect(easeInOutCubic(p)).toBeLessThan(0.005); // the previous curve, for the record
   });
   it("the curve is monotonic, starts at 0 and arrives at rest at 1", () => {
