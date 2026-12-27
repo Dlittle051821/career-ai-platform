@@ -2,10 +2,11 @@
    Free Tools UX V2.0 — the /tools illustrated gallery.
 
    Scoped to `.ftg` (inside `.ft`). Colours are the --brand-* tokens and light
-   tints mixed from them with white; no other palette. Text contrast (WCAG AA):
-     white on navy #03045F 15.9:1, on ocean #0077B6 4.9:1 (headings sit on the
-     navy side) · navy on coral #FF4D6D 5.0:1 · white on navy CTA 15.9:1 ·
-     navy on ice/aqua tints >= 10:1 · muted #4A5068 on the tints >= 5.8:1.
+   tints mixed from them with white; no other palette. Text contrast (WCAG AA,
+   computed): white on navy #03045F 17.7:1, on #023E8A 10.2:1, on ocean #0077B6
+   4.9:1 (headings sit on the navy side) · navy on coral #FF4D6D 5.5:1 · white on
+   the navy CTA 17.7:1 · navy on the ice/aqua tints >= 11.9:1 · muted #4A5068 on
+   the gallery tints >= 7.1:1 · #2B3352 on ice/aqua >= 8.3:1.
    Layout: one list in the approved order. Desktop 4 columns with the two
    priority cards spanning two each; 900-1099px a 6-track grid (priority 3
    tracks, gallery 2); 360-899px two columns; below 360px one column.
