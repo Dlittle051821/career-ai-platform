@@ -1,0 +1,140 @@
+{
+  "source": "final-design-mockup",
+  "sourceSha256": "662ed7d50b659f49089e0b4a348c30a64f37be93dcf6daed7413eb0270f21e6c",
+  "sourceSize": [
+    1670,
+    1000
+  ],
+  "items": [
+    {
+      "id": "international-grade-converter",
+      "width": 148,
+      "height": 150,
+      "avif": {
+        "bytes": 3332,
+        "sha256": "d323824d0642c89122936886219b22b5b071f6d2073c1b2b072404dfc33f4b37"
+      },
+      "webp": {
+        "bytes": 6582,
+        "sha256": "9a6e3b58990416d8298edacc12d91ff4ba4ca41d7357f46d5aff0990e8cba893"
+      }
+    },
+    {
+      "id": "study-loan-calculator",
+      "width": 170,
+      "height": 150,
+      "avif": {
+        "bytes": 3385,
+        "sha256": "3977fa1a6f84cb47c74499f6997f62d5b0aad22ed8a8f75e69ce4a50cdd98465"
+      },
+      "webp": {
+        "bytes": 6936,
+        "sha256": "20346e29e0319857c0989f8c015fd82b55d39accf8fc0bb7bcb5966d11c3ff2d"
+      }
+    },
+    {
+      "id": "scholarship-explorer",
+      "width": 150,
+      "height": 118,
+      "avif": {
+        "bytes": 2742,
+        "sha256": "1ff33d6370c2f18d533619d6057ff22c835e9d88cbeb982a6ae417ac98f7c77b"
+      },
+      "webp": {
+        "bytes": 5092,
+        "sha256": "28c74cb9478938937ec9de1ea837cd25399b07260f918874c4d3a4b70e976e2b"
+      }
+    },
+    {
+      "id": "career-reality-check",
+      "width": 150,
+      "height": 118,
+      "avif": {
+        "bytes": 2321,
+        "sha256": "59323aeef1cfd92a2960aa8416351d5fec7830684f4d9c81eef510c7710aab62"
+      },
+      "webp": {
+        "bytes": 4564,
+        "sha256": "f4de4d5ddebe412961b7f7bac29223e137c46f153f842e07688f10189573a1bb"
+      }
+    },
+    {
+      "id": "academic-profile-builder",
+      "width": 150,
+      "height": 118,
+      "avif": {
+        "bytes": 2434,
+        "sha256": "2cbd787b3f75333dada4ea7a3eb0cc114925989ed77ff842dee55238014f78e4"
+      },
+      "webp": {
+        "bytes": 4616,
+        "sha256": "4808450f35f98d5ffc8e19eac403450e6bfdc094d0923941e4ddacb9c49139ae"
+      }
+    },
+    {
+      "id": "study-cost-calculator",
+      "width": 150,
+      "height": 118,
+      "avif": {
+        "bytes": 2886,
+        "sha256": "20228f0fe80820c3ab50185e3704491c3b8337c6106b8f17301b2a7f51b1b419"
+      },
+      "webp": {
+        "bytes": 5434,
+        "sha256": "ce420dd4049edeb93a59ac4a8a292729f118bad05c3f3f3a931c7c9b8fa58ddd"
+      }
+    },
+    {
+      "id": "country-cv-studio",
+      "width": 150,
+      "height": 118,
+      "avif": {
+        "bytes": 2660,
+        "sha256": "50b5dcf43a85a19b42dfeeefb8b50613862ac76732fac0750cd68746a74b4b66"
+      },
+      "webp": {
+        "bytes": 4944,
+        "sha256": "f07b7e841ee1a329cc441eda8609a5caf85d4867a31c7085f51f4d7ea8e2f00e"
+      }
+    },
+    {
+      "id": "university-eligibility-pre-check",
+      "width": 150,
+      "height": 118,
+      "avif": {
+        "bytes": 2928,
+        "sha256": "67619cbf97dab6e5832b50b57240b3e82bb90fc9e3cf7194852115d8430fa4fb"
+      },
+      "webp": {
+        "bytes": 5486,
+        "sha256": "cdb7f25a823f1ea6c2018325c9fbb5e9bc56bbceac1f0974204b403e19c2b759"
+      }
+    },
+    {
+      "id": "application-checklist-generator",
+      "width": 150,
+      "height": 118,
+      "avif": {
+        "bytes": 2713,
+        "sha256": "4b7cd00f3bc1a34660ffbf6b1b9a57ebb1fe45fb1d667059d8dcfb076b240eba"
+      },
+      "webp": {
+        "bytes": 5096,
+        "sha256": "0736fc02f850a37d4df9da04d8407b5f78195617ee87ff129812dbe382335a81"
+      }
+    },
+    {
+      "id": "sop-motivation-letter-studio",
+      "width": 150,
+      "height": 118,
+      "avif": {
+        "bytes": 2563,
+        "sha256": "9a71bdea7cd230552f505cf96c69afce10aeabe24d075550aaa52873e85afc4c"
+      },
+      "webp": {
+        "bytes": 4862,
+        "sha256": "c9b512f8f42e4eb101ac423db6571fa36dd4f266c00c90f4a2ac96af2b2daf84"
+      }
+    }
+  ]
+}

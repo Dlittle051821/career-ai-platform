@@ -27,6 +27,8 @@ import { SavedShortlistCard, type SavedPreviewItem } from "@/components/dashboar
 import { ApplicationsCard } from "@/components/dashboard/ApplicationsCard";
 import { DiscoverySessionCard } from "@/components/dashboard/DiscoverySessionCard";
 import { ImportantDatesCard } from "@/components/dashboard/ImportantDatesCard";
+import { DocumentsEntryCard } from "@/components/document-hub/DocumentsEntryCard";
+import { studentDocumentHubEnabled } from "@/lib/document-hub/feature";
 
 export const metadata: Metadata = {
   title: "Dashboard",
@@ -162,6 +164,9 @@ export default async function DashboardPage() {
           <ProfileCompletenessCard completion={studentCompletion} />
         </div>
       </div>
+
+      {/* UX V2.0: direct entry to the Document Hub, independent of profile or checklist progress. */}
+      {studentDocumentHubEnabled() ? <DocumentsEntryCard /> : null}
 
       <RecommendedForYou
         career={{ hasProfileData: hasProfileDataForRecommendations, topResult: topCareerRecommendation, locked: !careerIntelligenceUnlocked }}

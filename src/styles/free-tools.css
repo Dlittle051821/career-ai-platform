@@ -274,18 +274,6 @@
 .ft-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 28px 0 18px; padding: 0; list-style: none; }
 .ft-tabs button { min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--ft-border); background: #fff; font: inherit; font-size: 14px; font-weight: 600; color: var(--ft-navy); cursor: pointer; }
 .ft-tabs button[aria-pressed="true"] { background: var(--ft-navy); border-color: var(--ft-navy); color: #fff; }
-.ft-cards { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); list-style: none; padding: 0; margin: 0; }
-.ft-card { display: flex; flex-direction: column; height: 100%; padding: 22px; background: #fff; border: 1px solid var(--ft-line); border-radius: var(--ft-radius); }
-.ft-card[data-available] { box-shadow: var(--ft-shadow); }
-.ft-card-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--ft-ice-pale); color: var(--ft-ocean-strong); }
-.ft-card-icon svg { width: 20px; height: 20px; }
-.ft-card[data-category="career"] .ft-card-icon { background: #FFE4E9; color: var(--brand-coral-deep, #B3123A); }
-.ft-card[data-category="applications"] .ft-card-icon { background: var(--ft-alt); color: var(--ft-navy); }
-.ft-card h3 { margin-top: 14px; font-size: 17px; font-weight: 600; line-height: 1.3; }
-.ft-card p { margin-top: 8px; font-size: 14px; line-height: 1.55; color: var(--ft-muted); }
-.ft-card ul { margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 13px; color: #2B3352; }
-.ft-card ul li::before { content: "— "; color: var(--ft-ocean-strong); }
-.ft-card-foot { margin-top: auto; padding-top: 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 .ft-status { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 7px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; background: var(--ft-alt); color: #2B3352; }
 .ft-status[data-available] { background: var(--ft-success-pale); color: #1a6836; }
 .ft-status[data-available]::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
@@ -331,23 +319,6 @@
 
 /* ---------- NW-FT03: catalogue workspace ---------- */
 .ft-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-.ft-catalogue.ft-section { padding-top: 16px; }
-.ft-catalogue-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 16px; }
-.ft-search { position: relative; flex: 1 1 280px; max-width: 420px; }
-.ft-search svg { position: absolute; left: 12px; top: 50%; width: 18px; height: 18px; transform: translateY(-50%); color: var(--ft-muted); pointer-events: none; }
-.ft-search .ft-input { padding-left: 38px; }
-.ft-catalogue .ft-tabs { margin: 0; }
-.ft-cards[data-layout="catalogue"] { grid-template-columns: 1fr; }
-@media (min-width: 640px) { .ft-cards[data-layout="catalogue"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (min-width: 960px) { .ft-cards[data-layout="catalogue"] { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (min-width: 1200px) { .ft-cards[data-layout="catalogue"] { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.ft-cards[data-layout="catalogue"] .ft-card { padding: 18px; }
-.ft-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.ft-card-cat { font-size: 12px; font-weight: 600; color: var(--ft-muted); }
-.ft-card h2 { margin-top: 12px; font-size: 17px; font-weight: 600; line-height: 1.3; }
-.ft-card[data-category="finance"] .ft-card-icon { background: #E6F6EF; color: #0F6B4A; }
-.ft-card[data-category="academic"] .ft-card-icon { background: #EEF0FF; color: #2F3A9E; }
-@media (max-width: 639px) { .ft-catalogue-bar { min-width: 0; } .ft-catalogue .ft-tabs { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; min-width: 0; scrollbar-width: none; -webkit-overflow-scrolling: touch; } .ft-catalogue .ft-tabs::-webkit-scrollbar { display: none; } .ft-catalogue .ft-tabs button { flex: none; } }
 
 /* ---------- NW-FT03: loan calculator and grade converter ---------- */
 .ft-scenarios { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }

@@ -49,6 +49,7 @@ import {
   type V54Waypoint,
 } from "./config";
 import { refreshScrollY, scrollYNow, trackScrollY } from "./scroll-y"; // Platform Enhancement V1.0
+import { cancelFrame, introSkipRequested, onStoryScroll, requestFrame, storyLed } from "./frame"; // UX V2.0
 
 export type V54State = "intro" | "questions-emerge" | "thoughts-in-motion" | "clarity-transition" | "scroll-story";
 export const V54_STATES: readonly V54State[] = ["intro", "questions-emerge", "thoughts-in-motion", "clarity-transition", "scroll-story"];
@@ -508,25 +509,26 @@ export function startThoughtMotion(root: HTMLElement, options: { capture?: boole
     last = now;
     ms = (skip ? now - start : openingClock(now - start)) + clockOffset;
     const engineIntroMs = skip ? Infinity : now - start;
-    const target = engineIntroMs < INTRO.holdScroll ? 0 : scrollUnits();
-    sS = reduced ? target : sS + (target - sS) * Math.min(1, dt * 6);
+    const target = engineIntroMs < INTRO.holdScroll && !introSkipRequested(root) ? 0 : scrollUnits();
+    // UX V2.0: during a timed chapter transition render the controller's position exactly (see frame.ts)
+    sS = reduced || storyLed(root) ? target : sS + (target - sS) * Math.min(1, dt * 6);
     const pk = Math.min(1, dt * V54_TIMING.parallax.smoothing);
     ptr.x += (ptr.tx - ptr.x) * pk;
     ptr.y += (ptr.ty - ptr.y) * pk;
     if (Math.abs(sS - target) < 1e-4) sS = target;
-    if (!skip && scrollUnits() > 4 / vh && ms < INTRO.fastForwardUntil) clockOffset += dt * 1000 * 3;
+    if (!skip && (scrollUnits() > 4 / vh || introSkipRequested(root)) && ms < INTRO.fastForwardUntil) clockOffset += dt * 1000 * 3;
     draw();
     const heroVisible = sS < V54_CLARITY_SPAN[1] + TRANS;
     if (flow) {
       raf = 0; // native scroll: one frame per layout, no running loop
       return;
     }
-    if (heroVisible || Math.abs(sS - target) > 1e-4) raf = requestAnimationFrame(tick);
+    if (heroVisible || Math.abs(sS - target) > 1e-4) raf = requestFrame("render", tick);
   }
   function wake() {
     if (!raf && running && !frozen) {
       last = performance.now();
-      raf = requestAnimationFrame(tick);
+      raf = requestFrame("render", tick);
     }
   }
   const onScroll = () => {
@@ -550,7 +552,7 @@ export function startThoughtMotion(root: HTMLElement, options: { capture?: boole
   };
   const onVisibility = () => {
     if (document.hidden) {
-      if (raf) cancelAnimationFrame(raf);
+      if (raf) cancelFrame(raf);
       raf = 0;
     } else wake();
   };
@@ -563,6 +565,9 @@ export function startThoughtMotion(root: HTMLElement, options: { capture?: boole
   window.addEventListener("orientationchange", onResize);
   mql.addEventListener("change", onMotion);
   document.addEventListener("visibilitychange", onVisibility);
+  const stopStory = onStoryScroll(() => {
+    if (!flow) wake();
+  }); // UX V2.0: render controller-driven moves in the same frame
   wake();
 
   const w = window as unknown as { __nw4Frame?: FrameHook; __nw54Frame?: FrameHook };
@@ -571,7 +576,7 @@ export function startThoughtMotion(root: HTMLElement, options: { capture?: boole
     w.__nw4Frame = (fms, t, o = {}) => {
       engineFrame(fms, t, o);
       frozen = true;
-      if (raf) cancelAnimationFrame(raf);
+      if (raf) cancelFrame(raf);
       raf = 0;
       reduced = Boolean(o.reduced) || mql.matches || flow;
       layout();
@@ -584,9 +589,10 @@ export function startThoughtMotion(root: HTMLElement, options: { capture?: boole
 
   return () => {
     running = false;
-    if (raf) cancelAnimationFrame(raf);
+    if (raf) cancelFrame(raf);
     window.removeEventListener("scroll", onScroll);
     stopScrollY();
+    stopStory();
     window.removeEventListener("pointermove", onPointer);
     window.removeEventListener("resize", onResize);
     window.removeEventListener("orientationchange", onResize);

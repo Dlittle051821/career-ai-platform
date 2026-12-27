@@ -29,6 +29,7 @@
 import { revealInRow } from "./chip-scroll";
 import { openingClock } from "./opening";
 import { refreshScrollY, scrollYNow, trackScrollY } from "./scroll-y"; // Platform Enhancement V1.0
+import { cancelFrame, introSkipRequested, onStoryScroll, requestFrame, storyLed } from "./frame"; // UX V2.0
 import { stageModeFor } from "./stage"; // V5.4
 import { HERO_BLEED } from "@/lib/home/v4/images"; // V5.4: path only
 
@@ -674,8 +675,8 @@ export function startV4Engine(root: HTMLElement, options: V4EngineOptions = {}):
     if (!introDone) {
       animating = true;
       introMs = openingClock(now - introStart);
-      // scrolling early fast-forwards the intro — it never blocks
-      if (scrollUnits() > 4 / vh && introMs < INTRO.fastForwardUntil) introStart -= dt * 1000 * 3;
+      // scrolling early fast-forwards the intro — it never blocks; so does a deliberate gesture (UX V2.0)
+      if ((scrollUnits() > 4 / vh || introSkipRequested(root)) && introMs < INTRO.fastForwardUntil) introStart -= dt * 1000 * 3;
       if (introMs > INTRO.done) {
         introDone = true;
         try {
@@ -685,8 +686,10 @@ export function startV4Engine(root: HTMLElement, options: V4EngineOptions = {}):
         }
       }
     }
-    const target = !introDone && introMs < INTRO.holdScroll ? 0 : scrollUnits();
-    sS = reduced ? target : sS + (target - sS) * Math.min(1, dt * 6);
+    const target = !introDone && introMs < INTRO.holdScroll && !introSkipRequested(root) ? 0 : scrollUnits();
+    // UX V2.0: while the chapter controller plays a timed transition it already eases the position; render it
+    // exactly (no second, lagging follower). Free scrolling (touch, scrollbar) keeps the smoothing.
+    sS = reduced || storyLed(root) ? target : sS + (target - sS) * Math.min(1, dt * 6);
     if (Math.abs(sS - target) < 1e-4) sS = target;
     else animating = true;
     const m = mapScroll(sS);
@@ -704,12 +707,12 @@ export function startV4Engine(root: HTMLElement, options: V4EngineOptions = {}):
       draw();
       dirty = false;
     }
-    if (animating) raf = requestAnimationFrame(tick);
+    if (animating) raf = requestFrame("render", tick);
   }
   function wake() {
     if (!started || frozen || !running || raf) return;
     last = performance.now();
-    raf = requestAnimationFrame(tick);
+    raf = requestFrame("render", tick);
   }
 
   /* listeners */
@@ -779,6 +782,7 @@ export function startV4Engine(root: HTMLElement, options: V4EngineOptions = {}):
   };
   root.addEventListener("focusin", onFocusIn);
   const stopScrollY = trackScrollY(); // registered before onScroll so the cache is current when onScroll runs
+  const stopStory = onStoryScroll(() => wake()); // UX V2.0: render controller-driven moves in the same frame
   window.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("resize", onResize);
   mql.addEventListener("change", onMotion);
@@ -793,7 +797,7 @@ export function startV4Engine(root: HTMLElement, options: V4EngineOptions = {}):
     started = true;
     introStart = performance.now();
     last = introStart;
-    raf = requestAnimationFrame(tick);
+    raf = requestFrame("render", tick);
   };
   if (document.fonts && document.fonts.status !== "loaded") document.fonts.ready.then(begin, begin);
   else begin();
@@ -803,7 +807,7 @@ export function startV4Engine(root: HTMLElement, options: V4EngineOptions = {}):
   if (options.capture) {
     w.__nw4Frame = (ms, t, o = {}) => {
       frozen = true;
-      if (raf) cancelAnimationFrame(raf);
+      if (raf) cancelFrame(raf);
       raf = 0;
       introDone = false;
       introMs = ms;
@@ -820,7 +824,7 @@ export function startV4Engine(root: HTMLElement, options: V4EngineOptions = {}):
 
   return () => {
     running = false;
-    if (raf) cancelAnimationFrame(raf);
+    if (raf) cancelFrame(raf);
     window.removeEventListener("scroll", onScroll);
     window.removeEventListener("resize", onResize);
     mql.removeEventListener("change", onMotion);
@@ -831,6 +835,7 @@ export function startV4Engine(root: HTMLElement, options: V4EngineOptions = {}):
     for (const [b, h] of swHandlers) b.removeEventListener("click", h);
     for (const [a, h] of goHandlers) a.removeEventListener("click", h);
     stopScrollY();
+    stopStory();
     for (const el of navTargets) el.style.removeProperty(NAV_VAR);
     doc.style.removeProperty(NAV_VAR);
     glow.style.removeProperty("transform");

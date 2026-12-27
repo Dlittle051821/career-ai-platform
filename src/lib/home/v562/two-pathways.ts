@@ -115,6 +115,10 @@ export function startTwoPathways(root: HTMLElement, opts: TwoPathwaysOptions): (
   trails.forEach((p, i) => (p.style.strokeDasharray = `${trailLen[i]!.toFixed(2)}`));
   const progLen = prog.getTotalLength();
   prog.style.strokeDasharray = `${progLen.toFixed(2)}`;
+  // UX V2.0: the route's points, sampled once. getPointAtLength() inside the frame, right after writing
+  // strokeDashoffset, forced a synchronous style/layout every frame (measured on the production build). The path's
+  // geometry never changes, so 257 samples interpolated linearly are within a fraction of a pixel of the exact point.
+  const routePts = routeSamples(prog, progLen, 256);
 
   const mql = window.matchMedia("(prefers-reduced-motion: reduce)");
   let reduced = mql.matches;
@@ -419,7 +423,7 @@ export function startTwoPathways(root: HTMLElement, opts: TwoPathwaysOptions): (
     set(ticket, "transform", `translate3d(0,${(((1 - k) * 20 - 6 * f) * U).toFixed(2)}px,0) rotate(${(-2.5 * (1 - f)).toFixed(3)}deg)`);
     const pr = routeProgress(f, S.boost);
     set(prog, "strokeDashoffset", `${(progLen * (1 - pr)).toFixed(2)}`);
-    const pt = prog.getPointAtLength(progLen * pr);
+    const pt = pointOnRoute(routePts, pr);
     attr(jdot, "cx", pt.x.toFixed(2));
     attr(jdot, "cy", pt.y.toFixed(2));
     stops[0]?.classList.toggle("on", pr > 0.32);
@@ -855,4 +859,26 @@ export function startTwoPathways(root: HTMLElement, opts: TwoPathwaysOptions): (
     }
     delete scene.dataset.tpReady;
   };
+}
+
+/** UX V2.0: n + 1 evenly spaced points along a path (read once, at start). */
+export function routeSamples(path: Pick<SVGPathElement, "getPointAtLength">, length: number, n: number): { x: number; y: number }[] {
+  const pts: { x: number; y: number }[] = [];
+  for (let i = 0; i <= n; i++) {
+    const p = path.getPointAtLength((length * i) / n);
+    pts.push({ x: p.x, y: p.y });
+  }
+  return pts;
+}
+
+/** UX V2.0: the point at fraction f (0..1) of the route, interpolated between samples. */
+export function pointOnRoute(pts: readonly { x: number; y: number }[], f: number): { x: number; y: number } {
+  const n = pts.length - 1;
+  if (n < 1) return pts[0] ?? { x: 0, y: 0 };
+  const u = Math.min(1, Math.max(0, f)) * n;
+  const i = Math.min(n - 1, Math.floor(u));
+  const t = u - i;
+  const a = pts[i]!,
+    b = pts[i + 1]!;
+  return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
 }

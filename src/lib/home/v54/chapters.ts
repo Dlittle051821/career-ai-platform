@@ -23,6 +23,7 @@
  * browser's own scrolling is left alone.
  */
 import { HOLD, LAST, TOTAL, clamp, sceneStart } from "@/lib/home/v4/engine";
+import { INTRO_SKIP_ATTR, cancelFrame, publishStoryScroll, requestFrame } from "./frame"; // UX V2.0
 
 export const V54_CHAPTERS = [
   { id: "hero", label: "Too many choices. One clearer direction." },
@@ -59,6 +60,14 @@ export const V54_SCROLL = {
    * have coasted in `touchProjectMs`. `touchMaxLead` caps the opening slope of the hand-off curve so the
    * position always moves forward (a cubic Hermite stays monotonic up to 3).
    */
+  /**
+   * UX V2.0 — onset of intent-driven moves (wheel, keys, scene links, the tour, settling). The approved
+   * ease-in-out cubic covered 0.26 % of the distance in its first 100 ms, which read as a delay after the gesture.
+   * These moves now start at `intentLead` × their average speed (easeFromVelocity) and still arrive at rest; a
+   * reversal mid-transition starts from rest (`reverseLead`). Durations (msPerUnit, minMs, maxMs) are unchanged.
+   */
+  intentLead: 0.5,
+  reverseLead: 0,
   touchVelocityWindowMs: 100,
   touchProjectMs: 140,
   touchMaxLead: 2.4,
@@ -198,6 +207,9 @@ export function touchIntent(moved: number, velocity: number): -1 | 0 | 1 {
  * change of direction, or when a fresh swipe interrupts a decaying inertia
  * tail (the delta surges again after it had been falling).
  */
+/** UX V2.0: longest pause after which a still-decaying inertia tail is treated as continuing (see WheelIntent). */
+export const TAIL_RESUME_MS = 600;
+
 export class WheelIntent {
   private lastT = -Infinity;
   private dir = 0;
@@ -219,7 +231,11 @@ export class WheelIntent {
     const a = Math.abs(dy);
     const lastMax = this.recent.length ? Math.max(...this.recent.slice(-3)) : 0;
     const surge = this.decaying && this.recent.length >= 3 && a > 1.6 * lastMax && a > 15;
-    if (t - this.lastT > this.gapMs || d !== this.dir || surge) {
+    // UX V2.0: a decaying inertia tail that resumes after a short gap (a busy main thread, or the OS coalescing
+    // momentum events) is still the same gesture; a fresh swipe rises again and is caught by `surge` instead.
+    const gap = t - this.lastT;
+    const tailResumes = this.fired && gap <= TAIL_RESUME_MS && a <= 1.15 * (this.recent.at(-1) ?? 0) && a < 0.85 * this.peak;
+    if ((gap > this.gapMs && !tailResumes) || d !== this.dir || surge) {
       this.dir = d;
       this.acc = 0;
       this.fired = false;
@@ -305,6 +321,8 @@ export function startChapters(root: HTMLElement, options: V54ChapterOptions): V5
     ownY = NaN,
     keyboardNav = false,
     gestureFrom = NaN,
+    moveDir = 0,
+    readyAt = options.readyAt,
     resolveMove: (() => void) | null = null;
   const intent = new WheelIntent();
 
@@ -318,6 +336,16 @@ export function startChapters(root: HTMLElement, options: V54ChapterOptions): V5
   const jump = (s: number) => {
     ownY = Math.round(yOf(s));
     window.scrollTo({ top: yOf(s), behavior: "instant" });
+    // UX V2.0: the loops render this position in the same frame (frame.ts) instead of a frame later
+    publishStoryScroll(window.scrollY);
+  };
+  /** UX V2.0: a deliberate action during the first-visit opening ends the hold instead of waiting for it. */
+  const skipIntro = () => {
+    if (performance.now() >= readyAt) return;
+    readyAt = 0;
+    root.dataset[INTRO_SKIP_ATTR] = "";
+    window.clearTimeout(pendingTimer);
+    pendingTimer = 0;
   };
 
   function setCurrent(k: number) {
@@ -359,13 +387,16 @@ export function startChapters(root: HTMLElement, options: V54ChapterOptions): V5
   /**
    * `fromVelocity` (viewport heights per ms, signed) is given only by a lifted finger: the move then starts
    * at that speed (easeFromVelocity). Every other caller — wheel, keys, links, the tour, scrollbar — leaves
-   * it out and gets exactly the approved ease-in-out.
+   * it out and starts at V54_SCROLL.intentLead × the move's average speed (UX V2.0; was the ease-in-out cubic);
+   * a reversal mid-transition starts from rest.
    */
-  function goTo(k: number, how: "smooth" | "instant" = "smooth", fromVelocity?: number): Promise<void> {
+  function goTo(k: number, how: "smooth" | "instant" = "smooth", fromVelocity?: number, reversing = false): Promise<void> {
     const to = clamp(Math.round(k), 0, LAST);
-    cancelAnimationFrame(raf);
+    cancelFrame(raf);
     resolveMove?.();
+    skipIntro();
     const plan = planChapter(units(), to);
+    moveDir = Math.sign(plan.end - plan.start);
     if (how === "instant" || mql.matches || plan.durationMs === 0) {
       moving = false;
       finish(to, plan.rest);
@@ -379,17 +410,23 @@ export function startChapters(root: HTMLElement, options: V54ChapterOptions): V5
     // slope of the hand-off curve at t = 0: the finger's speed relative to the move's average speed, in the
     // direction of travel only (a finger moving the other way starts the move from rest)
     const lead =
-      fromVelocity === undefined || span === 0 ? null : clamp((fromVelocity * plan.durationMs) / span, 0, V54_SCROLL.touchMaxLead);
+      span === 0
+        ? null
+        : fromVelocity === undefined
+          ? reversing
+            ? V54_SCROLL.reverseLead
+            : V54_SCROLL.intentLead
+          : clamp((fromVelocity * plan.durationMs) / span, 0, V54_SCROLL.touchMaxLead);
     return new Promise<void>((resolve) => {
       resolveMove = resolve;
       const frame = (now: number) => {
         if (!moving) return;
         const p = Math.min(1, (now - t0) / plan.durationMs);
         jump(plan.start + span * (lead === null ? easeInOutCubic(p) : easeFromVelocity(p, lead)));
-        if (p < 1) raf = requestAnimationFrame(frame);
+        if (p < 1) raf = requestFrame("scroll", frame);
         else finish(to, plan.rest);
       };
-      raf = requestAnimationFrame(frame);
+      raf = requestFrame("scroll", frame);
     });
   }
 
@@ -404,7 +441,16 @@ export function startChapters(root: HTMLElement, options: V54ChapterOptions): V5
    * keyboard users expect repeated presses to count. Input during the intro waits for the hero to settle.
    */
   function request(dir: -1 | 1, source: "wheel" | "key") {
-    const wait = options.readyAt - performance.now();
+    // UX V2.0: a deliberate gesture the other way turns the transition round from where it is now (continuous:
+    // the new move starts at the current position); one in the same direction is still consumed (no double skip)
+    if (moving && dir !== moveDir) {
+      pending = 0;
+      void goTo(chapterToward(units(), dir), "smooth", undefined, true);
+      return;
+    }
+    // UX V2.0: during the first-visit opening a deliberate gesture shortens the opening instead of waiting for it
+    skipIntro();
+    const wait = readyAt - performance.now();
     if (moving && source === "wheel") return;
     if (moving || wait > 0) {
       pending = dir;
@@ -524,7 +570,7 @@ export function startChapters(root: HTMLElement, options: V54ChapterOptions): V5
     if (moving) {
       // the visitor takes over: stop the timed playback where it is
       moving = false;
-      cancelAnimationFrame(raf);
+      cancelFrame(raf);
       delete root.dataset.v54Moving;
       resolveMove?.();
       resolveMove = null;
@@ -616,7 +662,7 @@ export function startChapters(root: HTMLElement, options: V54ChapterOptions): V5
     busy: () => moving,
     stop: () => {
       moving = false;
-      cancelAnimationFrame(raf);
+      cancelFrame(raf);
       cancelAnimationFrame(resizeRaf);
       window.clearTimeout(settleTimer);
       window.clearTimeout(pendingTimer);
@@ -633,6 +679,7 @@ export function startChapters(root: HTMLElement, options: V54ChapterOptions): V5
       root.removeEventListener("focusout", onFocusOut);
       delete root.dataset.v54Chapter;
       delete root.dataset.v54Moving;
+      delete root.dataset[INTRO_SKIP_ATTR];
     },
   };
 }

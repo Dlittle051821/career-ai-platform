@@ -19,6 +19,9 @@ if (!URL_ || !KEY) throw new Error("Set QA_SUPABASE_URL and QA_SUPABASE_ANON_KEY
 if (URL_.includes(PROD_REF)) throw new Error("Refusing to run against the production project.");
 const OUT = process.argv.includes("--out") ? process.argv[process.argv.indexOf("--out") + 1] : null;
 const SCAN_WAIT_MS = Number(process.env.QA_SCAN_WAIT_MS ?? 240000);
+// The single-slot document type the upload checks use. A file left "pending" by an earlier run without a scanner blocks
+// its slot (correctly: "still being checked"), so a re-run can pick another empty single-slot type from the checklist.
+const DOC = process.env.QA_DOC_TYPE ?? "bachelors_transcript";
 
 const ACCOUNTS = { A: "qa-dh-student-a@nextwise.test", B: "qa-dh-student-b@nextwise.test", C: "qa-dh-counsellor-c@nextwise.test", D: "qa-dh-counsellor-d@nextwise.test", X: "qa-dh-admin-x@nextwise.test", F: "qa-dh-finance-f@nextwise.test" };
 const results = [];
@@ -86,11 +89,12 @@ const forged = await S.A.storage.from("document-quarantine").upload(`${randomUUI
 check("N06", "student cannot upload to an unreserved quarantine path", "storage RLS refusal", !!forged.error, errText(forged.error));
 const direct = await S.A.storage.from("student-documents").upload(`${studentA}/${randomUUID()}`, pdf("direct"), { contentType: "application/pdf" });
 check("N07", "nobody can upload straight into the clean bucket", "storage RLS refusal", !!direct.error, errText(direct.error));
-const resv = await rpc(S.A, "document_hub_create_my_upload", { p_document_type: "bachelors_transcript", p_application_id: null, p_slot: 1, p_variant: null, p_file_name: "transcript.pdf", p_mime: "application/pdf", p_size: pdf("x").length, p_request_key: randomUUID() });
+const resv = await rpc(S.A, "document_hub_create_my_upload", { p_document_type: DOC, p_application_id: null, p_slot: 1, p_variant: null, p_file_name: "transcript.pdf", p_mime: "application/pdf", p_size: pdf("x").length, p_request_key: randomUUID() });
 const bytesT = pdf("transcript");
-const resv2 = resv.error ? resv : await rpc(S.A, "document_hub_create_my_upload", { p_document_type: "bachelors_transcript", p_application_id: null, p_slot: 1, p_variant: null, p_file_name: "transcript.pdf", p_mime: "application/pdf", p_size: bytesT.length, p_request_key: randomUUID() });
+const resv2 = resv.error ? resv : await rpc(S.A, "document_hub_create_my_upload", { p_document_type: DOC, p_application_id: null, p_slot: 1, p_variant: null, p_file_name: "transcript.pdf", p_mime: "application/pdf", p_size: bytesT.length, p_request_key: randomUUID() });
 const byB = resv2.error ? { error: resv2.error } : await S.B.storage.from("document-quarantine").upload(resv2.data.path, bytesT, { contentType: "application/pdf" });
-check("N08", "another student cannot upload into A's reserved path", "storage RLS refusal", !!byB.error, errText(byB.error));
+check("N08", "another student cannot upload into A's reserved path", "storage RLS refusal", !resv2.error && !!byB.error, resv2.error ? `reservation failed first: ${errText(resv2.error)}` : errText(byB.error));
+if (resv2.error) throw new Error(`Cannot continue: the upload reservation failed (${errText(resv2.error)}). Set QA_DOC_TYPE to an empty single-slot type.`);
 const upA = await S.A.storage.from("document-quarantine").upload(resv2.data.path, bytesT, { contentType: "application/pdf", upsert: false });
 check("U01", "student uploads to their reserved path through the Storage API", "accepted", !upA.error, errText(upA.error));
 const over = await S.A.storage.from("document-quarantine").upload(resv2.data.path, pdf("overwrite"), { contentType: "application/pdf", upsert: true });
@@ -189,7 +193,7 @@ const hijack = await S.C.from("admin_student_meta").update({ student_user_id: (a
 check("N20", "caseload ownership cannot be reassigned (CC-25 guard)", "refused", !!hijack.error, errText(hijack.error));
 const after = (await rpc(S.A, "document_hub_get_mine")).data;
 check("R02", "student sees the replacement request and exactly one notification for it", "feedback + 1 notice", after.documents.find((d) => d.id === docT.id)?.correction_message?.startsWith("QA:") && after.notifications.filter((n) => n.kind === "replacement_requested" && n.link.includes(docT.id)).length === 1, after.notifications.map((n) => n.kind).join(","));
-const v2 = await reserveAndUpload(S.A, "bachelors_transcript", pdf("transcript v2"));
+const v2 = await reserveAndUpload(S.A, DOC, pdf("transcript v2"));
 check("R03", "student uploads a replacement version", "accepted", !v2.error, errText(v2.error));
 await waitScan(S.A, (d) => d?.documents?.some((x) => x.files?.some((f) => f.id === v2.fileId && f.scan_status === "clean")), "the replacement");
 const hist = (await rpc(S.C, "document_hub_staff_get", { p_student: studentA })).data.documents.find((d) => d.id === docT.id);

@@ -37,3 +37,11 @@ export function refreshScrollY(): number {
   cached = window.scrollY;
   return cached;
 }
+
+/**
+ * UX V2.0: the chapter controller has just written the scroll position itself (frame.ts, "scroll" phase); record
+ * it so the loops rendering in the same frame use it without waiting for the scroll event or reading layout.
+ */
+export function noteScrollY(y: number): void {
+  cached = y;
+}

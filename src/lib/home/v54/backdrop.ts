@@ -22,6 +22,7 @@
  */
 import { clamp } from "@/lib/home/v4/engine";
 import { stageGeometry, type V54StageGeometry } from "./stage";
+import { cancelFrame, requestFrame } from "./frame"; // UX V2.0: same frame coordinator as the engine
 
 const TAIL_MS = 280;
 const CIRCLE = /circle at (-?[\d.]+)px (-?[\d.]+)px, (?:rgb\(0, 0, 0\)|#000) (-?[\d.]+)px/;
@@ -137,12 +138,12 @@ export function startBackdrop(root: HTMLElement): () => void {
       if (t.v < t.target) t.v = Math.min(t.target, t.v + dt / TAIL_MS);
       else if (t.v > t.target) t.v = Math.max(t.target, t.v - dt / TAIL_MS);
     }
-    if (sync()) raf = requestAnimationFrame(tick);
+    if (sync()) raf = requestFrame("render", tick);
   }
   const wake = () => {
     if (sync() && !raf) {
       last = performance.now();
-      raf = requestAnimationFrame(tick);
+      raf = requestFrame("render", tick);
     }
   };
 
@@ -165,7 +166,7 @@ export function startBackdrop(root: HTMLElement): () => void {
   return () => {
     mo.disconnect();
     so.disconnect();
-    cancelAnimationFrame(raf);
+    cancelFrame(raf);
     window.removeEventListener("resize", onResize);
     delete root.dataset.v54Backdrop;
     root.style.removeProperty("--v54-band");

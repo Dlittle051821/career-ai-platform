@@ -38,6 +38,7 @@ import { studentDocumentHubEnabled } from "@/lib/document-hub/feature";
 import { getMyDocumentHub } from "@/lib/supabase/document-hub";
 import { needsAttention, stageProgress } from "@/lib/document-hub/presentation";
 import { StudioDocumentPrompt } from "@/components/document-hub/StudioDocumentPrompt";
+import { DocumentsEntryCard } from "@/components/document-hub/DocumentsEntryCard";
 
 export const metadata: Metadata = {
   title: "Studio",
@@ -152,8 +153,12 @@ export default async function StudioHubPage() {
         </p>
       </div>
 
+      {/* UX V2.0: the progress prompt stays contextual; whenever it is not shown, a direct Documents entry is, so a new
+          student (no profile, no checklist lines, or a failed lookup) can always reach the Hub. */}
       {documentHub?.ok && documentProgress && documentProgress.total > 0 ? (
         <StudioDocumentPrompt done={documentProgress.done} total={documentProgress.total} attention={needsAttention(documentHub.data)} />
+      ) : studentDocumentHubEnabled() ? (
+        <DocumentsEntryCard />
       ) : null}
 
       <div className="grid gap-5 sm:grid-cols-2">

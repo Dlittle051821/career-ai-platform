@@ -88,8 +88,11 @@ describe("Mobile Experience V1 — what a lifted finger means", () => {
 describe("Mobile Experience V1 — desktop input is untouched", () => {
   const src = code(read("lib/home/v54/chapters.ts"));
 
-  it("only a lifted finger passes a velocity; wheel, keys, links and the settle use the approved ease", () => {
+  // UX V2.0 approved delta: wheel, keys, links and the settle now start at V54_SCROLL.intentLead x the average speed
+  // (easeFromVelocity) instead of the ease-in-out cubic, which barely moved in its first 100 ms; see uxv2-motion.test.ts.
+  it("only a lifted finger passes a velocity; wheel, keys, links and the settle use the fixed intent lead", () => {
     expect(src.match(/goTo\([^)]*,\s*"smooth",\s*velocity\)/g)).toHaveLength(1);
+    expect(src).toMatch(/\? V54_SCROLL\.reverseLead\s*: V54_SCROLL\.intentLead/);
     const touchEnd = src.slice(src.indexOf("const onTouchEnd"), src.indexOf("const onPointerDown"));
     expect(touchEnd).toContain('goTo(to, "smooth", velocity)');
     expect(src).toContain("lead === null ? easeInOutCubic(p) : easeFromVelocity(p, lead)");

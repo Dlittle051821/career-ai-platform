@@ -1,88 +1,93 @@
-"use client";
-
 import Link from "next/link";
-import { useState } from "react";
-import { ArrowRight, Award, Calculator, ClipboardCheck, FileText, GraduationCap, Landmark, ListChecks, PenLine, Scale, Search, Telescope, type LucideIcon } from "lucide-react";
-import { AVAILABLE_TOOL_STATUS_LABEL, FREE_TOOL_CATEGORIES, FREE_TOOL_CATEGORY_LABEL, UPCOMING_TOOL_STATUS_LABEL, type FreeToolCategory, type UpcomingToolIcon } from "@/config/upcoming-tools";
-
-export const TOOL_ICONS: Record<UpcomingToolIcon, LucideIcon> = { cv: FileText, calculator: Calculator, checklist: ListChecks, profile: GraduationCap, letter: PenLine, scholarship: Award, eligibility: ClipboardCheck, reality: Telescope, loan: Landmark, grade: Scale };
-
-export type CatalogueCard = { id: string; name: string; text: string; route: string; category: FreeToolCategory; icon: UpcomingToolIcon; outputs: readonly string[]; available: boolean };
+import { ArrowRight } from "lucide-react";
+import { TOOL_PRESENTATION, inGalleryOrder, toolArt, type ToolSurface } from "@/config/free-tools-presentation";
 
 /**
- * Search, category filters and the tool cards. Only links — it imports no tool
- * code, so /tools never loads a tool bundle. A card links to its tool only
- * when the server says the tool is available.
+ * Free Tools UX V2.0 gallery (server component).
+ *
+ * The two priority tools come first, then the eight gallery tools, in the
+ * approved order; the DOM order is the visual order on every device. Every
+ * card has one link, "Open tool", and only when the server says the tool is
+ * available (availability.ts, plus the data checks done by the page). When a
+ * tool is not available the card says so in words and has no link, so a tool
+ * that cannot work never looks as if it does.
+ *
+ * It imports no tool code, so /tools never loads a tool bundle.
  */
-export function ToolCatalogue({ cards }: { cards: CatalogueCard[] }) {
-  const [tab, setTab] = useState<"all" | FreeToolCategory>("all");
-  const [q, setQ] = useState("");
-  const query = q.trim().toLowerCase();
-  const used = FREE_TOOL_CATEGORIES.filter((c) => cards.some((x) => x.category === c));
-  const shown = (tab === "all" ? cards : cards.filter((c) => c.category === tab)).filter((c) => !query || [c.name, c.text, FREE_TOOL_CATEGORY_LABEL[c.category], ...c.outputs].some((t) => t.toLowerCase().includes(query)));
+export type CatalogueCard = {
+  id: string;
+  name: string;
+  route: string;
+  available: boolean;
+  /** Why an unavailable tool is unavailable: not switched on yet, or its data source is down. */
+  unavailableReason?: "not_released" | "temporarily_unavailable";
+};
+
+/**
+ * The cards from the server's availability: a tool that needs data whose source cannot be read right now
+ * (Scholarship Explorer) is shown as temporarily unavailable, with no link — never as a working tool.
+ */
+export function catalogueCards(listed: readonly { id: string; slug: string; name: string; route: string; available: boolean }[], scholarshipsOk: boolean): CatalogueCard[] {
+  return listed.map((t) => {
+    const down = t.slug === "scholarships" && t.available && !scholarshipsOk;
+    return {
+      id: t.id,
+      name: t.name,
+      route: t.route,
+      available: t.available && !down,
+      unavailableReason: down ? "temporarily_unavailable" : t.available ? undefined : "not_released",
+    };
+  });
+}
+
+const UNAVAILABLE_TEXT = {
+  not_released: "Coming soon",
+  temporarily_unavailable: "Temporarily unavailable. Please try again later.",
+} as const;
+
+function Art({ id, eager }: { id: string; eager: boolean }) {
+  const art = toolArt(id);
+  if (!art) return null;
   return (
-    <>
-      <div className="ft-catalogue-bar">
-        <div className="ft-search">
-          <label className="ft-sr" htmlFor="ft-search">
-            Search tools
-          </label>
-          <Search aria-hidden="true" />
-          <input id="ft-search" className="ft-input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search tools, e.g. loan, CV, grade" maxLength={60} autoComplete="off" />
-        </div>
-        <div className="ft-tabs" role="group" aria-label="Filter tools by category">
-          {(["all", ...used] as const).map((t) => (
-            <button key={t} type="button" aria-pressed={tab === t} onClick={() => setTab(t)}>
-              {t === "all" ? "All" : FREE_TOOL_CATEGORY_LABEL[t]}
-            </button>
-          ))}
-        </div>
-      </div>
-      <p className="ft-sr" role="status" aria-live="polite">
-        {shown.length} {shown.length === 1 ? "tool" : "tools"} shown
-      </p>
-      {shown.length === 0 ? (
-        <div className="ft-empty" style={{ marginTop: 16 }}>
-          <p>No tool matches &ldquo;{q.trim()}&rdquo;. Try another word or choose All.</p>
-        </div>
-      ) : null}
-      <ul className="ft-cards" data-layout="catalogue">
-        {shown.map((c) => {
-          const Icon = TOOL_ICONS[c.icon];
-          return (
-            <li key={c.id}>
-              <article className="ft-card" data-category={c.category} data-available={c.available || undefined} aria-labelledby={`tool-${c.id}`}>
-                <div className="ft-card-top">
-                  <span className="ft-card-icon" aria-hidden="true">
-                    <Icon />
-                  </span>
-                  <span className="ft-card-cat">{FREE_TOOL_CATEGORY_LABEL[c.category]}</span>
-                </div>
-                <h2 id={`tool-${c.id}`}>{c.name}</h2>
-                <p>{c.text}</p>
+    <picture className="ftg-art">
+      <source srcSet={art.avif} type="image/avif" />
+      <img src={art.webp} alt="" width={art.width} height={art.height} loading={eager ? "eager" : "lazy"} decoding="async" fetchPriority={eager ? "high" : "auto"} />
+    </picture>
+  );
+}
+
+export function ToolCatalogue({ cards }: { cards: CatalogueCard[] }) {
+  const ordered = inGalleryOrder(cards);
+  return (
+    <ul className="ftg-grid" data-layout="gallery">
+      {ordered.map((c, i) => {
+        const p = TOOL_PRESENTATION[c.id];
+        const surface: ToolSurface = p?.surface ?? "mist";
+        const priority = surface.startsWith("priority");
+        return (
+          <li key={c.id} className="ftg-item" data-priority={priority || undefined}>
+            <article className="ftg-card" data-surface={surface} data-available={c.available || undefined} aria-labelledby={`tool-${c.id}`}>
+              <Art id={c.id} eager={i < 6} />
+              <div className="ftg-body">
+                <h2 id={`tool-${c.id}`} className="ftg-title">
+                  {c.name}
+                </h2>
+                {p ? <p className="ftg-text">{p.tagline}</p> : null}
                 {c.available ? (
-                  <ul aria-label="You get">
-                    {c.outputs.map((o) => (
-                      <li key={o}>{o}</li>
-                    ))}
-                  </ul>
-                ) : null}
-                <div className="ft-card-foot">
-                  <span className="ft-status" data-available={c.available || undefined}>
-                    {c.available ? AVAILABLE_TOOL_STATUS_LABEL : UPCOMING_TOOL_STATUS_LABEL}
-                  </span>
-                  {c.available ? (
-                    <Link className="ft-btn" data-variant="primary" data-size="sm" href={c.route} aria-label={`Open ${c.name}`}>
-                      Open Tool
-                      <ArrowRight aria-hidden="true" />
-                    </Link>
-                  ) : null}
-                </div>
-              </article>
-            </li>
-          );
-        })}
-      </ul>
-    </>
+                  <Link className="ftg-cta" href={c.route} aria-label={`Open tool: ${c.name}`}>
+                    <span>Open tool</span>
+                    <ArrowRight aria-hidden="true" />
+                  </Link>
+                ) : (
+                  <p className="ftg-unavailable" role="note">
+                    {UNAVAILABLE_TEXT[c.unavailableReason ?? "not_released"]}
+                  </p>
+                )}
+              </div>
+            </article>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

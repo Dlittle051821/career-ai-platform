@@ -52,7 +52,9 @@ describe("Free Tools — the catalogue", () => {
     const cat = strip(read("components/free-tools/ToolCatalogue.tsx"));
     expect(cat).toMatch(/c\.available \? \(\s*<Link/);
     expect(cat.match(/<Link\b/g)).toHaveLength(1);
-    expect(cat).toContain("c.available ? AVAILABLE_TOOL_STATUS_LABEL : UPCOMING_TOOL_STATUS_LABEL");
+    // UX V2.0: no "Available" badge in the normal state; an unavailable card says why, in words, and has no link.
+    expect(cat).not.toContain("AVAILABLE_TOOL_STATUS_LABEL");
+    expect(cat).toContain("UNAVAILABLE_TEXT[c.unavailableReason");
   });
 
   it("the catalogue page loads no tool code", () => {
