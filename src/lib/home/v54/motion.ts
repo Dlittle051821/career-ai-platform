@@ -58,10 +58,11 @@ export type V54State = "intro" | "questions-emerge" | "thoughts-in-motion" | "he
 export const V54_STATES: readonly V54State[] = ["intro", "questions-emerge", "thoughts-in-motion", "hero-exit", "scroll-story"];
 
 /**
- * V2.1 — the hero's exit plays in the first half of the N transition into Two Pathways, so it is part of the same
- * move as the next scene's entrance (the hero is still for its whole hold: chapters.ts chapterSpan(0)).
+ * V2.1 — the hero's exit plays over the first three quarters of the N transition into Two Pathways, so it is part
+ * of the same move as the next scene's entrance (the hero is still for its whole hold: chapters.ts chapterSpan(0)).
+ * In a ≈ 480 ms move that is ≈ 280 ms: the questions fade progressively while the N brings the next scene in.
  */
-export const V54_EXIT_SPAN = [HOLD[0], HOLD[0] + 0.5 * TRANS] as const;
+export const V54_EXIT_SPAN = [HOLD[0], HOLD[0] + 0.75 * TRANS] as const;
 /** How far (stage px) a question drifts away from the student, and rises, while it fades out. */
 export const V54_EXIT = { drift: { d: 56, m: 28 }, lift: { d: 22, m: 12 } } as const;
 /** Hover / focus: a card slows to `slow` of its speed (1 − 0.85), comes up to full opacity, crisp and a little larger. */
@@ -92,10 +93,9 @@ export type V54Frame = {
   focus: number;
 };
 
-/** 0 → 1 over V54_EXIT_SPAN. */
+/** 0 → 1 over V54_EXIT_SPAN, linear in scroll: the chapter move that plays it already eases. */
 export function exitProgress(s: number): number {
-  const w = win(s, V54_EXIT_SPAN[0], V54_EXIT_SPAN[1]);
-  return w <= 0 ? 0 : w >= 1 ? 1 : EIO(w);
+  return clamp(win(s, V54_EXIT_SPAN[0], V54_EXIT_SPAN[1]));
 }
 
 /** Scroll units for a scene position t (and hold progress hp) — the inverse of the engine's mapScroll. */
@@ -320,7 +320,9 @@ export function cardFrame(i: V54CardInput): V54Frame {
     if (i.reduced) f = { ...f, opacity: f.opacity * (1 - e) };
     else {
       const delay = (1 - i.idx / Math.max(1, V54_CARDS.length - 1)) * 0.2;
-      const q = EOUT(clamp((e - delay) / (1 - delay)));
+      const w = clamp((e - delay) / (1 - delay));
+      // the drift decelerates (ease-out); the fade is even across the span, so it reads as a fade, not a blink
+      const q = EOUT(w);
       const dx = f.x - head.cx,
         dy = f.y - head.cy;
       const len = Math.hypot(dx, dy) || 1;
@@ -330,8 +332,8 @@ export function cardFrame(i: V54CardInput): V54Frame {
         x: f.x + (dx / len) * reach * q,
         y: f.y + (dy / len) * reach * q - V54_EXIT.lift[i.mode] * q,
         scale: f.scale * (1 - 0.04 * q),
-        opacity: f.opacity * (1 - q),
-        focus: f.focus * (1 - q),
+        opacity: f.opacity * (1 - w),
+        focus: f.focus * (1 - w),
       };
     }
   }
