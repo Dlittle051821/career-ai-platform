@@ -40,8 +40,7 @@ export function HorizonScene() {
  * Layers, back to front: paper + glow → the faint Future Horizon scene →
  * question cards that are behind the
  * student (z < 0) → the portrait (alpha cut-out, so his head genuinely hides
- * them) → the clarity veil → cards in front of him → eyebrow, headline, copy
- * and actions. There is no ring or guide: every card follows its own
+ * them) → cards in front of him → eyebrow, headline, copy and actions. There is no ring or guide: every card follows its own
  * authored path. Every card is real HTML; the ThoughtMotionController
  * moves them.
  */
@@ -64,26 +63,11 @@ export function NextwiseV54Hero() {
             {/* V5.4: without the old page frame the torso must reach the bottom of the screen — the portrait's own
                 bottom row, stretched (public/home-v54/v54-portrait-base.png is built from rows 1140–1150 of the approved portrait) */}
             <span className="v54-portrait-base" aria-hidden="true" />
+            {/* V2.1: the student's silhouette takes the pointer, so a question passing behind his head is only
+                clickable where it can be seen (the portrait box itself lets the pointer through) */}
+            <span className="v54-portrait-hit" aria-hidden="true" />
           </i>
         </div>
-        <div className="v54-veil" data-v54-veil="" aria-hidden="true" />
-
-        <ul className="v54-thoughts" aria-label="Questions students ask before they find a clear direction">
-          {V54_CARDS.map((c) => (
-            <ThoughtCard key={c.id} card={c} />
-          ))}
-        </ul>
-        <div className="v54-label v54-label-career" data-v54-label="career" aria-hidden="true">
-          <i />
-          <span className="v54-lp">Organised by&nbsp;</span>
-          {V54_COPY.columns.career}
-        </div>
-        <div className="v54-label v54-label-abroad" data-v54-label="abroad" aria-hidden="true">
-          <i />
-          <span className="v54-lp">Organised by&nbsp;</span>
-          {V54_COPY.columns.abroad}
-        </div>
-
         <p className="a v54-eyebrow" data-sec="0" data-intro="1850">
           <i aria-hidden="true" />
           {V54_COPY.eyebrow}
@@ -113,6 +97,14 @@ export function NextwiseV54Hero() {
           </button>
           <span id="v54-tour-hint" className="v54-sr">Plays a guided scroll through the homepage story. Scroll or press any key to stop.</span>
         </div>
+
+        {/* Homepage Motion V2.1: every question links to the page that answers it. After the actions in the DOM
+            (tab order: headline actions first); the stacking is set by z-index, so the composition is unchanged. */}
+        <ul className="v54-thoughts" aria-label="Questions students ask before they find a clear direction">
+          {V54_CARDS.map((c) => (
+            <ThoughtCard key={c.id} card={c} />
+          ))}
+        </ul>
 
         <div className="v54-badge dOnly" data-v54-fade="" aria-hidden="true">
           <svg viewBox="0 0 120 120" width="120" height="120">

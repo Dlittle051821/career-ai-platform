@@ -5,7 +5,7 @@ import { EIO, HOLD, LAST, TOTAL, TRANS, clamp, mapScroll, sceneStart } from "@/l
 import { wipeRadius } from "./backdrop";
 import { V54_CHAPTERS, V54_SCROLL, V54_SPANS, WheelIntent, chapterAt, chapterToward, planChapter, wheelPx } from "./chapters";
 import { V54_ACCOUNT, V54_NAV } from "./config";
-import { V54_CLARITY_SPAN } from "./motion";
+import { V54_EXIT_SPAN } from "./motion";
 import { stageFill, stageGeometry, stageModeFor } from "./stage";
 
 const ROOT = path.resolve(import.meta.dirname, "../../../..");
@@ -82,8 +82,10 @@ describe("NW-V5.4 — chapters: one gesture, one complete chapter", () => {
       for (let i = 0; i <= 20; i++) expect(mapScroll(sp.lo + ((sp.hi - sp.lo) * i) / 20).t).toBeCloseTo(k, 9);
       expect(mapScroll(sp.rest).t).toBe(k);
     }
-    // the hero rests before the questions start to organise; the trust statement rests fully filled
-    expect(V54_SPANS[0]!.hi).toBeLessThan(V54_CLARITY_SPAN[0]);
+    // Homepage Motion V2.1 approved delta: the hero is still for its whole hold and its exit starts only where the
+    // N transition starts (was: still for 0.03 units, then the clarity choreography); the trust statement rests fully filled
+    expect(V54_SPANS[0]!.hi).toBe(HOLD[0]);
+    expect(V54_SPANS[0]!.hi).toBeLessThanOrEqual(V54_EXIT_SPAN[0]);
     const trust = V54_SPANS[5]!;
     const hp = (trust.rest - sceneStart(5)) / HOLD[5]!;
     expect(hp * 1.15).toBeGreaterThanOrEqual(1);
@@ -109,8 +111,18 @@ describe("NW-V5.4 — chapters: one gesture, one complete chapter", () => {
       expect(p.durationMs).toBeGreaterThanOrEqual(V54_SCROLL.minMs);
       expect(p.durationMs).toBeLessThanOrEqual(V54_SCROLL.maxMs);
     }
-    // one N transition (0.95 viewport heights) plays in ≈ 1.15 s — no several hundred pixels of extra scrolling
-    expect(planChapter(V54_SPANS[2]!.rest, 3).durationMs).toBeCloseTo(1150, -1);
+    // Homepage Motion V2.1 approved delta: one N transition (0.95 viewport heights) plays in ≈ 480 ms (was ≈ 1150 ms),
+    // and every adjacent step — the hero's included (was ≈ 1.8 s) — is one transition inside the 350–550 ms target.
+    // The one exception is the step into / out of Trust, which also plays the statement's fill (≈ 0.6 s; was ≈ 2 s).
+    expect(planChapter(V54_SPANS[2]!.rest, 3).durationMs).toBeCloseTo(480, 0);
+    for (let k = 0; k < LAST; k++) {
+      for (const [from, to] of [[k, k + 1], [k + 1, k]] as const) {
+        const d = planChapter(V54_SPANS[from]!.rest, to).durationMs;
+        const trust = from === 5 || to === 5;
+        expect(d, `${from}→${to}`).toBeGreaterThanOrEqual(350);
+        expect(d, `${from}→${to}`).toBeLessThanOrEqual(trust ? 650 : 550);
+      }
+    }
   });
 
   it("a backward step plays the same transition in reverse and settles on the previous chapter", () => {
@@ -167,8 +179,13 @@ describe("NW-V5.4 — gesture detection (wheel / trackpad)", () => {
     expect(ch).toMatch(/if \(wantsNativeScroll\(e\.target, root, dy\)\) return;/);
     expect(ch).toMatch(/const EDITABLE = "input, textarea, select/);
     expect(ch).toMatch(/if \(!inStory\(s\)\) return;/);
-    // wheel/touch input during a transition is consumed, never queued into extra skips
-    expect(ch).toMatch(/if \(moving && source === "wheel"\) return;/);
+    // V2.1 approved delta: the inertia tail of a gesture is never a new intent (WheelIntent), and a NEW gesture during
+    // a transition is remembered as ONE step (a single pending slot), never queued into extra skips
+    expect(ch).not.toMatch(/source === "wheel"/);
+    const req = ch.slice(ch.indexOf("function request("), ch.indexOf("const enabled ="));
+    expect(req).toMatch(/if \(moving \|\| wait > 0\) \{\s*pending = dir;/);
+    expect(ch).toMatch(/pending: -1 \| 1 \| 0 = 0/);
+    expect(ch).toMatch(/if \(d\) request\(d\);/);
     // touch is never prevented: phones scroll natively and a released swipe is completed afterwards
     expect(ch).toMatch(/addEventListener\("touchstart", onTouchStart, \{ passive: true \}\)/);
     expect(ch).not.toMatch(/touchmove/);

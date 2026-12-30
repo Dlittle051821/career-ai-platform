@@ -37,14 +37,20 @@ export const V54_CHAPTERS = [
 export type V54ChapterId = (typeof V54_CHAPTERS)[number]["id"];
 
 export const V54_SCROLL = {
-  /** the hero is still until the questions begin to organise (V54_CLARITY_SPAN[0] = 0.04) */
-  heroStill: 0.03,
   /** the trust statement has finished filling at this point of its hold (fill = EIO(hp × 1.15)) */
   trustRest: 0.9,
-  /** timed playback of one transition: 0.95 scroll units (one N transition) ≈ 1150 ms */
-  msPerUnit: 1150 / 0.95,
-  minMs: 650,
-  maxMs: 2000,
+  /**
+   * Homepage Motion V2.1 — timed playback of one transition. Every chapter move animates only the scroll range
+   * between two still spans: one N transition (TRANS = 0.95 viewport heights). V2.0 played it in ≈ 1150 ms
+   * (and the hero's move also crossed the 0.6-unit clarity choreography, ≈ 1.8 s). The hero now hands over inside
+   * that same transition window (motion.ts V54_DISSOLVE_SPAN), so every adjacent move is one TRANS at ≈ 480 ms.
+   */
+  msPerUnit: 480 / 0.95,
+  minMs: 360,
+  /** a multi-chapter jump (scene links, the tour) is capped so it never reads as a sequence */
+  maxMs: 1100,
+  /** a hold inside a move counts this much of a unit (playedUnits) — the trust fill plays briskly, still frames are skipped */
+  holdWeight: 0.25,
   /** wheel events closer together than this belong to the same gesture */
   gestureGapMs: 200,
   /** wheel distance (px) a gesture needs before it counts as intent */
@@ -64,9 +70,11 @@ export const V54_SCROLL = {
    * UX V2.0 — onset of intent-driven moves (wheel, keys, scene links, the tour, settling). The approved
    * ease-in-out cubic covered 0.26 % of the distance in its first 100 ms, which read as a delay after the gesture.
    * These moves now start at `intentLead` × their average speed (easeFromVelocity) and still arrive at rest; a
-   * reversal mid-transition starts from rest (`reverseLead`). Durations (msPerUnit, minMs, maxMs) are unchanged.
+   * reversal mid-transition starts from rest (`reverseLead`).
+   * V2.1: lead 1 (was 0.5) — the first frame after the gesture already covers ≈ 3 % of the move, then it
+   * decelerates into the next scene (usability over cinema; −t³ + t² + t is monotonic and arrives at rest).
    */
-  intentLead: 0.5,
+  intentLead: 1,
   reverseLead: 0,
   touchVelocityWindowMs: 100,
   touchProjectMs: 140,
@@ -83,7 +91,8 @@ export type V54Span = { lo: number; hi: number; rest: number };
 export function chapterSpan(k: number): V54Span {
   const s0 = sceneStart(k);
   const h = HOLD[k] ?? 0;
-  if (k <= 0) return { lo: 0, hi: V54_SCROLL.heroStill, rest: 0 };
+  // V2.1: the hero is still for its whole hold (its exit plays inside the transition window, motion.ts)
+  if (k <= 0) return { lo: 0, hi: h, rest: 0 };
   if (k === 5) {
     const rest = s0 + h * V54_SCROLL.trustRest;
     return { lo: rest, hi: s0 + h, rest };
@@ -136,6 +145,23 @@ export type V54Plan = {
   durationMs: number;
 };
 
+/**
+ * Homepage Motion V2.1 — the length of a move, for its duration: a scene's hold counts `holdWeight` of a unit. Every
+ * hold is a still frame except the trust statement's fill (which a step into Trust has to play), so a move spends
+ * its time on the transitions themselves, and a jump across several scenes does not linger in still frames.
+ */
+export function playedUnits(a: number, b: number): number {
+  const lo = Math.min(a, b),
+    hi = Math.max(a, b);
+  let held = 0;
+  for (let k = 0; k <= LAST; k++) {
+    const h0 = sceneStart(k),
+      h1 = h0 + (HOLD[k] ?? 0);
+    held += Math.max(0, Math.min(hi, h1) - Math.max(lo, h0));
+  }
+  return hi - lo - held * (1 - V54_SCROLL.holdWeight);
+}
+
 /** How to get from scroll position s to chapter `to` so that only the real transition is animated. */
 export function planChapter(s: number, to: number): V54Plan {
   const target = V54_SPANS[clamp(to, 0, LAST)]!;
@@ -153,7 +179,7 @@ export function planChapter(s: number, to: number): V54Plan {
     }
   }
   const dist = Math.abs(end - start);
-  const durationMs = dist < 1e-3 ? 0 : clamp(dist * V54_SCROLL.msPerUnit, V54_SCROLL.minMs, V54_SCROLL.maxMs);
+  const durationMs = dist < 1e-3 ? 0 : clamp(playedUnits(start, end) * V54_SCROLL.msPerUnit, V54_SCROLL.minMs, V54_SCROLL.maxMs);
   return { to, start, end, rest: target.rest, durationMs };
 }
 
@@ -297,6 +323,9 @@ export type V54ChapterOptions = {
   onChange?: (k: number) => void;
 };
 
+/** One display frame at 60 Hz, ms. */
+const FRAME_MS = 1000 / 60;
+
 export function startChapters(root: HTMLElement, options: V54ChapterOptions): V54ChapterController {
   const scroller = root.querySelector<HTMLElement>("[data-nw4-scroller]");
   const sticky = root.querySelector<HTMLElement>("[data-nw4-sticky]");
@@ -405,7 +434,8 @@ export function startChapters(root: HTMLElement, options: V54ChapterOptions): V5
     moving = true;
     root.dataset.v54Moving = V54_CHAPTERS[to]!.id;
     jump(plan.start);
-    const t0 = performance.now();
+    let t0 = performance.now(),
+      first = true;
     const span = plan.end - plan.start;
     // slope of the hand-off curve at t = 0: the finger's speed relative to the move's average speed, in the
     // direction of travel only (a finger moving the other way starts the move from rest)
@@ -421,7 +451,15 @@ export function startChapters(root: HTMLElement, options: V54ChapterOptions): V5
       resolveMove = resolve;
       const frame = (now: number) => {
         if (!moving) return;
-        const p = Math.min(1, (now - t0) / plan.durationMs);
+        // V2.1: a frame's timestamp is when that frame began, which can be BEFORE the gesture was handled — the
+        // first frame then computed a negative progress and stepped the story backwards (a visible jerk at the
+        // start of every move). The move's clock now starts one frame before its first frame, so that frame
+        // already shows it moving, and progress never runs below 0.
+        if (first) {
+          t0 = Math.min(t0, now - FRAME_MS);
+          first = false;
+        }
+        const p = clamp((now - t0) / plan.durationMs, 0, 1);
         jump(plan.start + span * (lead === null ? easeInOutCubic(p) : easeFromVelocity(p, lead)));
         if (p < 1) raf = requestFrame("scroll", frame);
         else finish(to, plan.rest);
@@ -436,11 +474,11 @@ export function startChapters(root: HTMLElement, options: V54ChapterOptions): V5
   }
 
   /**
-   * Wheel and touch input that arrives while a transition is playing is consumed (one gesture = one chapter,
-   * however long the trackpad's inertia tail). A key press during a transition is remembered (one step), as
-   * keyboard users expect repeated presses to count. Input during the intro waits for the hero to settle.
+   * One gesture = one chapter, however long the trackpad's inertia tail: the tail never reaches here (WheelIntent
+   * reports a gesture once). V2.1: a NEW deliberate gesture or key press in the same direction while a transition
+   * plays is remembered — one step, never more — so rapid navigation continues instead of feeling frozen.
    */
-  function request(dir: -1 | 1, source: "wheel" | "key") {
+  function request(dir: -1 | 1) {
     // UX V2.0: a deliberate gesture the other way turns the transition round from where it is now (continuous:
     // the new move starts at the current position); one in the same direction is still consumed (no double skip)
     if (moving && dir !== moveDir) {
@@ -451,7 +489,6 @@ export function startChapters(root: HTMLElement, options: V54ChapterOptions): V5
     // UX V2.0: during the first-visit opening a deliberate gesture shortens the opening instead of waiting for it
     skipIntro();
     const wait = readyAt - performance.now();
-    if (moving && source === "wheel") return;
     if (moving || wait > 0) {
       pending = dir;
       if (!moving && !pendingTimer)
@@ -482,7 +519,7 @@ export function startChapters(root: HTMLElement, options: V54ChapterOptions): V5
     if (!moving && dy > 0 && current === LAST && s >= V54_SPANS[LAST]!.lo - 0.01) return;
     if (!moving && dy < 0 && current === 0 && s <= V54_SPANS[0]!.hi) return;
     e.preventDefault();
-    if (d) request(d, "wheel");
+    if (d) request(d);
   };
 
   const onKey = (e: KeyboardEvent) => {
@@ -501,7 +538,7 @@ export function startChapters(root: HTMLElement, options: V54ChapterOptions): V5
     if (!moving && dir < 0 && current === 0) return;
     e.preventDefault();
     keyboardNav = true;
-    request(dir, "key");
+    request(dir);
   };
 
   // free scrolling (touch, scrollbar, find-in-page, restored position): once it comes to rest between

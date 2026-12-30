@@ -99,12 +99,14 @@ describe("Mobile Experience V1 — desktop input is untouched", () => {
     expect(easeInOutCubic(0.25)).toBeCloseTo(0.0625, 10);
   });
 
-  it("the approved timing constants are unchanged", () => {
-    expect(V54_SCROLL.msPerUnit).toBeCloseTo(1150 / 0.95, 6);
-    expect([V54_SCROLL.minMs, V54_SCROLL.maxMs, V54_SCROLL.settleMs, V54_SCROLL.commitUnits, V54_SCROLL.gestureGapMs, V54_SCROLL.intentPx]).toEqual([650, 2000, 160, 0.12, 200, 30]);
+  // Homepage Motion V2.1 approved delta: msPerUnit 480/0.95 (was 1150/0.95), minMs 360 (was 650), maxMs 1100 (was 2000);
+  // the touch and gesture constants are unchanged
+  it("the approved timing constants (V2.1 durations; touch and gesture constants unchanged)", () => {
+    expect(V54_SCROLL.msPerUnit).toBeCloseTo(480 / 0.95, 6);
+    expect([V54_SCROLL.minMs, V54_SCROLL.maxMs, V54_SCROLL.settleMs, V54_SCROLL.commitUnits, V54_SCROLL.gestureGapMs, V54_SCROLL.intentPx]).toEqual([360, 1100, 160, 0.12, 200, 30]);
     const plan = planChapter(0, 1);
-    expect(plan.durationMs).toBeGreaterThanOrEqual(650);
-    expect(plan.durationMs).toBeLessThanOrEqual(2000);
+    expect(plan.durationMs).toBeGreaterThanOrEqual(360);
+    expect(plan.durationMs).toBeLessThanOrEqual(550);
   });
 
   it("the hand-off stands aside for reduced motion, form fields, the page below the story and a second finger", () => {

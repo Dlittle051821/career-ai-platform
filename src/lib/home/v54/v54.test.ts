@@ -4,14 +4,16 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { HOLD, INTRO, STAGE, TRANS, mapScroll } from "@/lib/home/v4/engine";
 import { MASTER_LOGO } from "@/lib/brand/master-logo";
-import { REF_SCALE, V54_ACTION, V54_CARDS, V54_COLUMNS, V54_COPY, V54_HEAD, V54_PORTRAIT, V54_SCENE, V54_TIMING } from "./config";
+import { REF_SCALE, V54_ACTION, V54_CARDS, V54_COPY, V54_HEAD, V54_PORTRAIT, V54_SCENE, V54_TIMING } from "./config";
 import {
-  V54_CLARITY_SPAN,
   V54_EMERGED,
+  V54_EXIT,
+  V54_EXIT_SPAN,
+  V54_HOVER,
   V54_STATES,
   cardFrame,
   cardsFor,
-  clarityProgress,
+  exitProgress,
   focusWinner,
   loopPoint,
   scrollFromT,
@@ -151,7 +153,7 @@ describe("NW-V5.4 — hero copy, technology typography, coral actions and the ho
     for (const u of users) expect(u, u).toMatch(/v54-(btn-primary|signup|pill)/);
     // nothing coral on the questions, the headline, labels, badge or eyebrow
     expect(css).not.toMatch(/v54-coral/);
-    for (const sel of ["v54-card", "v54-ic", "v54-h1", "v54-accent", "v54-p", "v54-eyebrow", "v54-label", "v54-badge-star", "v54-btn-ghost"])
+    for (const sel of ["v54-card", "v54-ic", "v54-h1", "v54-accent", "v54-p", "v54-eyebrow", "v54-card-link", "v54-badge-star", "v54-btn-ghost"])
       for (const rule of css.split("}").filter((r) => new RegExp(`\\.${sel}(?![\\w-])`).test(r.split("{")[0]!)))
         expect(rule, sel).not.toMatch(/--nw-action|255,77,109|FF4D6D/i);
     expect(read("src/components/sections/home/v54/ThoughtCard.tsx")).not.toMatch(/v54-q\b|coral/i);
@@ -438,71 +440,103 @@ describe("NW-V5.4 — organic motion: authored paths, not a carousel", () => {
   });
 });
 
-describe("NW-V5.4 — story states, clarity and scroll", () => {
-  it("states run intro → questions-emerge → thoughts-in-motion → clarity-transition → scroll-story, and back on reverse scroll", () => {
-    expect(V54_STATES).toEqual(["intro", "questions-emerge", "thoughts-in-motion", "clarity-transition", "scroll-story"]);
+// Homepage Motion V2.1 approved delta: the clarity choreography (questions gathering into two labelled columns during
+// the hero's scroll hold) is replaced by the hero's exit inside the N transition. These tests replace the clarity ones.
+describe("Homepage Motion V2.1 — story states, hero exit and scroll", () => {
+  it("states run intro → questions-emerge → thoughts-in-motion → hero-exit → scroll-story, and back on reverse scroll", () => {
+    expect(V54_STATES).toEqual(["intro", "questions-emerge", "thoughts-in-motion", "hero-exit", "scroll-story"]);
     expect(stateFor(1000, 0, 0)).toBe("intro");
     expect(stateFor(INTRO.photo[0] + 50, 0, 0)).toBe("questions-emerge");
     expect(stateFor(V54_EMERGED + 1, 0, 0)).toBe("thoughts-in-motion");
-    const mid = (V54_CLARITY_SPAN[0] + V54_CLARITY_SPAN[1]) / 2;
-    expect(stateFor(20000, mid, clarityProgress(mid))).toBe("clarity-transition");
-    expect(stateFor(20000, V54_CLARITY_SPAN[1], 1)).toBe("scroll-story");
+    const mid = (V54_EXIT_SPAN[0] + V54_EXIT_SPAN[1]) / 2;
+    expect(stateFor(20000, mid, exitProgress(mid))).toBe("hero-exit");
+    expect(stateFor(20000, V54_EXIT_SPAN[1], 1)).toBe("scroll-story");
     expect(stateFor(20000, 0, 0)).toBe("thoughts-in-motion");
-    const nudge = V54_CLARITY_SPAN[0] * 0.5;
-    expect(stateFor(20000, nudge, clarityProgress(nudge))).toBe("thoughts-in-motion");
+    // anywhere in the hero's still hold the hero is exactly as at rest
+    expect(stateFor(20000, HOLD[0] * 0.5, exitProgress(HOLD[0] * 0.5))).toBe("thoughts-in-motion");
   });
 
-  it("clarity completes before the N wipe into Two Pathways, inside the hero's own scroll hold", () => {
-    expect(clarityProgress(V54_CLARITY_SPAN[1])).toBe(1);
-    expect(mapScroll(V54_CLARITY_SPAN[1]).t).toBeLessThanOrEqual(0.11);
-    expect(V54_CLARITY_SPAN[1]).toBeLessThan(HOLD[0] + TRANS);
+  it("the hero's exit plays in the first half of the N transition into Two Pathways — part of the same move, no extra scroll", () => {
+    expect(V54_EXIT_SPAN[0]).toBe(HOLD[0]);
+    expect(mapScroll(V54_EXIT_SPAN[0]).t).toBe(0);
+    expect(exitProgress(V54_EXIT_SPAN[0])).toBe(0);
+    expect(exitProgress(V54_EXIT_SPAN[1])).toBe(1);
+    expect(V54_EXIT_SPAN[1]).toBeLessThan(HOLD[0] + TRANS);
     for (const t of [0, 0.5, 1, 3.2, 6]) expect(mapScroll(scrollFromT(t)).t).toBeCloseTo(t, 6);
   });
 
-  it("after clarity every question sits crisp in its pathway column, inside the stage, whatever moment scrolling began", () => {
+  it("nothing moves before the exit: through the whole hold every card is exactly where it is at rest", () => {
+    for (const mode of MODES)
+      for (const ms of [12000, 19500])
+        for (const { card } of cardsFor(mode))
+          for (const s of [0.01, 0.2, HOLD[0]]) expect(frame(mode, card.id, ms, s)).toEqual(frame(mode, card.id, ms, 0));
+  });
+
+  it("on the way out each question eases away from the student and fades to nothing — no gathering, no resizing, no turning", () => {
     for (const mode of MODES)
       for (const ms of [12000, 19500, 33333])
-        for (const { card, slot } of cardsFor(mode)) {
-          const f = frame(mode, card.id, ms, V54_CLARITY_SPAN[1]);
-          const col = V54_COLUMNS[mode][card.pathway];
-          expect(f.x).toBeCloseTo(col.x, 6);
-          expect(f.y).toBeCloseTo(col.y + slot * col.gap, 6);
-          expect([f.resolved, f.blur, f.focus]).toEqual([1, 0, 0]);
-          expect(f.x - f.w / 2).toBeGreaterThanOrEqual(0);
-          expect(f.x + f.w / 2).toBeLessThanOrEqual(STAGE[mode].w);
+        for (const { card } of cardsFor(mode)) {
+          const a = frame(mode, card.id, ms, V54_EXIT_SPAN[0]);
+          const head = V54_HEAD[mode];
+          let prevOpacity = a.opacity;
+          for (let k = 1; k <= 20; k++) {
+            const f = frame(mode, card.id, ms, V54_EXIT_SPAN[0] + ((V54_EXIT_SPAN[1] - V54_EXIT_SPAN[0]) * k) / 20);
+            expect([f.w, f.h, f.rotY, f.rotZ]).toEqual([a.w, a.h, a.rotY, a.rotZ]);
+            expect(f.opacity).toBeLessThanOrEqual(prevOpacity + 1e-12);
+            prevOpacity = f.opacity;
+            // outward: sideways it only ever moves away from the student (nothing gathers towards a column or the centre)
+            expect((f.x - a.x) * (a.x - head.cx)).toBeGreaterThanOrEqual(-1e-9);
+            // a few px, not a sweep
+            expect(Math.hypot(f.x - a.x, f.y - a.y)).toBeLessThanOrEqual(V54_EXIT.drift[mode] + V54_EXIT.lift[mode] + 1e-6);
+          }
+          expect(frame(mode, card.id, ms, V54_EXIT_SPAN[1]).opacity).toBe(0);
         }
   });
 
-  it("while the questions organise, no card in front of the student crosses his face (desktop; on phones the columns sit over the veiled portrait by design)", () => {
+  it("while the hero exits, no card in front of the student crosses his face (desktop)", () => {
     for (const mode of ["d"] as const)
       for (const ms of samples(1700, 60000))
         for (let k = 0; k <= 30; k++) {
-          const s = V54_CLARITY_SPAN[0] + ((V54_CLARITY_SPAN[1] - V54_CLARITY_SPAN[0]) * k) / 30;
+          const s = V54_EXIT_SPAN[0] + ((V54_EXIT_SPAN[1] - V54_EXIT_SPAN[0]) * k) / 30;
           for (const { card } of cardsFor(mode)) {
             const f = frame(mode, card.id, ms, s);
-            if (f.front) expect(faceShare(mode, f), `${mode} ${card.id} @${ms} k${k}`).toBeLessThan(0.06);
+            if (f.front && f.opacity > 0.05) expect(faceShare(mode, f), `${mode} ${card.id} @${ms} k${k}`).toBeLessThan(0.06);
           }
         }
+  });
+
+  it("hover / focus keeps the card exactly in place and size, brings it to full strength, crisp, and a little larger", () => {
+    for (const mode of MODES)
+      for (const { card, idx } of cardsFor(mode)) {
+        const base = cardFrame({ mode, card, idx, ms: 15000, s: 0, reduced: false });
+        const h = cardFrame({ mode, card, idx, ms: 15000, s: 0, reduced: false, hover: 1 });
+        expect([h.x, h.y, h.w, h.h, h.rotY, h.rotZ, h.z, h.front]).toEqual([base.x, base.y, base.w, base.h, base.rotY, base.rotZ, base.z, base.front]);
+        expect(h.opacity).toBe(1);
+        expect(h.blur).toBe(0);
+        expect(h.scale).toBeCloseTo(base.scale * (1 + V54_HOVER.scale), 9);
+      }
   });
 });
 
 describe("NW-V5.4 — reduced motion", () => {
   it("cards hold the reference keyframe: no paths, no emergence sweep, no parallax", () => {
-    const { card, idx, slot } = entry("d", "university");
-    const a = cardFrame({ mode: "d", card, idx, slot, ms: 9000, s: 0, reduced: true, pointer: { x: 1, y: 1 } });
-    const b = cardFrame({ mode: "d", card, idx, slot, ms: 90000, s: 0, reduced: true });
+    const { card, idx } = entry("d", "university");
+    const a = cardFrame({ mode: "d", card, idx, ms: 9000, s: 0, reduced: true, pointer: { x: 1, y: 1 } });
+    const b = cardFrame({ mode: "d", card, idx, ms: 90000, s: 0, reduced: true });
     expect(a).toEqual(b);
     expect(stateFor(9000, 0, 0, true)).toBe("thoughts-in-motion");
   });
 
-  it("clarity is a cross-fade between two fixed places, never a sweep", () => {
-    const { card, idx, slot } = entry("d", "university");
-    const span = V54_CLARITY_SPAN[1] - V54_CLARITY_SPAN[0];
-    const at = (f: number) => cardFrame({ mode: "d", card, idx, slot, ms: 9000, s: V54_CLARITY_SPAN[0] + span * f, reduced: true });
-    const p0 = cardFrame({ mode: "d", card, idx, slot, ms: 9000, s: 0, reduced: true });
-    const col = V54_COLUMNS.d.abroad;
-    for (const f of [0.1, 0.3]) expect([at(f).x, at(f).y]).toEqual([p0.x, p0.y]);
-    for (const f of [0.7, 1]) expect([at(f).x, at(f).y]).toEqual([col.x, col.y + slot * col.gap]);
+  it("the hero's exit is a pure fade in place, never a sweep", () => {
+    const { card, idx } = entry("d", "university");
+    const span = V54_EXIT_SPAN[1] - V54_EXIT_SPAN[0];
+    const p0 = cardFrame({ mode: "d", card, idx, ms: 9000, s: 0, reduced: true });
+    for (const f of [0.1, 0.5, 0.9]) {
+      const at = cardFrame({ mode: "d", card, idx, ms: 9000, s: V54_EXIT_SPAN[0] + span * f, reduced: true });
+      expect([at.x, at.y, at.scale]).toEqual([p0.x, p0.y, p0.scale]);
+      expect(at.opacity).toBeLessThan(p0.opacity);
+    }
+    expect(cardFrame({ mode: "d", card, idx, ms: 9000, s: V54_EXIT_SPAN[1], reduced: true }).opacity).toBe(0);
   });
 
   it("CSS, controller and tour all honour prefers-reduced-motion; parallax is desktop, fine-pointer and motion-allowed only", () => {

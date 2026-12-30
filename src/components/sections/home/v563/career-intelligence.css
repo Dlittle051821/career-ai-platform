@@ -54,10 +54,13 @@
 @media (hover: hover) { .nw4.nw54 .ci-tab:not([aria-selected="true"]):hover { color: #03045F; } }
 
 /* panels: always rendered at a fixed size, cross-faded (no layout shift) */
+/* Homepage Motion V2.1: the active panel INHERITS visibility (it used to set `visible`, which overrode the hidden
+   scene around it — the invisible panel then sat over the hero and took clicks meant for "Watch how it works" and
+   the questions on the right) */
 .nw4.nw54 .ci-panels { position: relative; flex: 1; margin: 14px 22px 0; }
 .nw4.nw54 .ci-panel { position: absolute; inset: 0; display: flex; flex-direction: column; opacity: 0; transform: translateY(10px); visibility: hidden;
   transition: opacity .3s ease, transform .45s cubic-bezier(.2, .8, .2, 1), visibility 0s linear .45s; }
-.nw4.nw54 .ci-panel[data-on] { opacity: 1; transform: none; visibility: visible;
+.nw4.nw54 .ci-panel[data-on] { opacity: 1; transform: none; visibility: inherit;
   transition: opacity .45s ease .06s, transform .6s cubic-bezier(.2, .8, .2, 1) .06s, visibility 0s; }
 .nw4.nw54 .ci-hero { position: relative; flex: none; height: 112px; border-radius: 16px; overflow: hidden; }
 .nw4.nw54 .ci-art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }

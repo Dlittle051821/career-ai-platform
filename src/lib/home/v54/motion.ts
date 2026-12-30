@@ -10,10 +10,15 @@
  *                                    waypoints, duration, phase and speed changes); from time to time one
  *                                    question slows into the focal plane — crisp and slightly larger,
  *                                    with no colour accent — then drifts on
- *   clarity-transition  first scroll: the questions leave their paths (front ones dip under his chin,
- *                       rear ones slide behind his head) and line up under Career Intelligence and
- *                       Study Abroad, each showing what Nextwise offers for it
+ *   hero-exit           Homepage Motion V2.1 — the first scroll plays the hero's hand-over INSIDE the
+ *                       N transition window: each question eases a few px away from the student and
+ *                       fades while the next scene enters (it replaced V5.4's clarity choreography, in
+ *                       which the questions gathered into two columns during the hero's scroll hold —
+ *                       an extra 0.6 viewport heights of animation before the next scene could start)
  *   scroll-story        the approved V4 N-led story takes over unchanged
+ *
+ * Every question is a link to the page that answers it (config.ts `href`). Hovering or focusing one slows
+ * it almost to a stop and lifts it slightly, so a moving card is easy to click.
  *
  * Everything is a pure function of time, scroll and (desktop) pointer
  * position — no Math.random, no per-frame randomness — so a refresh, a
@@ -37,7 +42,6 @@ import {
 } from "@/lib/home/v4/engine";
 import {
   V54_CARDS,
-  V54_COLUMNS,
   V54_DEPTH,
   V54_HEAD,
   V54_SCENE,
@@ -45,17 +49,25 @@ import {
   V54_TITLE_PX,
   type ThoughtMotionConfig,
   type V54Card,
-  type V54Pathway,
   type V54Waypoint,
 } from "./config";
 import { refreshScrollY, scrollYNow, trackScrollY } from "./scroll-y"; // Platform Enhancement V1.0
 import { cancelFrame, introSkipRequested, onStoryScroll, requestFrame, storyLed } from "./frame"; // UX V2.0
 
-export type V54State = "intro" | "questions-emerge" | "thoughts-in-motion" | "clarity-transition" | "scroll-story";
-export const V54_STATES: readonly V54State[] = ["intro", "questions-emerge", "thoughts-in-motion", "clarity-transition", "scroll-story"];
+export type V54State = "intro" | "questions-emerge" | "thoughts-in-motion" | "hero-exit" | "scroll-story";
+export const V54_STATES: readonly V54State[] = ["intro", "questions-emerge", "thoughts-in-motion", "hero-exit", "scroll-story"];
 
-/** Clarity happens over the hero's own scroll hold, and is complete before the wipe into Two Pathways shows. */
-export const V54_CLARITY_SPAN = [0.04, HOLD[0] + 0.1 * TRANS] as const;
+/**
+ * V2.1 — the hero's exit plays in the first half of the N transition into Two Pathways, so it is part of the same
+ * move as the next scene's entrance (the hero is still for its whole hold: chapters.ts chapterSpan(0)).
+ */
+export const V54_EXIT_SPAN = [HOLD[0], HOLD[0] + 0.5 * TRANS] as const;
+/** How far (stage px) a question drifts away from the student, and rises, while it fades out. */
+export const V54_EXIT = { drift: { d: 56, m: 28 }, lift: { d: 22, m: 12 } } as const;
+/** Hover / focus: a card slows to `slow` of its speed (1 − 0.85), comes up to full opacity, crisp and a little larger. */
+export const V54_HOVER = { slow: 0.85, scale: 0.035, shadow: 0.3, easePerS: 10 } as const;
+/** Below this opacity a card is hidden (not clickable, not in the tab order). */
+export const V54_HIT_OPACITY = 0.08;
 
 export type V54Frame = {
   x: number;
@@ -78,12 +90,11 @@ export type V54Frame = {
   front: boolean;
   /** 0…1: the card's moment of focus (crisp, a little larger) */
   focus: number;
-  /** 0…1: how far the card has resolved into its pathway (shows the answer line) */
-  resolved: number;
 };
 
-export function clarityProgress(s: number): number {
-  const w = win(s, V54_CLARITY_SPAN[0], V54_CLARITY_SPAN[1]);
+/** 0 → 1 over V54_EXIT_SPAN. */
+export function exitProgress(s: number): number {
+  const w = win(s, V54_EXIT_SPAN[0], V54_EXIT_SPAN[1]);
   return w <= 0 ? 0 : w >= 1 ? 1 : EIO(w);
 }
 
@@ -97,9 +108,8 @@ export function scrollFromT(t: number, hp = 0): number {
 
 export const V54_EMERGED = V54_TIMING.emerge + V54_TIMING.emergeDur + V54_TIMING.emergeStagger * (V54_CARDS.length - 1);
 
-export function stateFor(ms: number, s: number, c: number, reduced = false): V54State {
-  // the first few pixels of scroll (before the questions start to organise) still count as the hero
-  if (s > 0.0005 && c > 0) return c < 1 ? "clarity-transition" : "scroll-story";
+export function stateFor(ms: number, s: number, e: number, reduced = false): V54State {
+  if (s > 0.0005 && e > 0) return e < 1 ? "hero-exit" : "scroll-story";
   if (ms < INTRO.photo[0]) return "intro";
   if (reduced) return ms < INTRO.photo[1] ? "questions-emerge" : "thoughts-in-motion";
   return ms < V54_EMERGED ? "questions-emerge" : "thoughts-in-motion";
@@ -135,25 +145,6 @@ export function loopPoint(pts: readonly V54Waypoint[], u: number): [number, numb
   for (let d = 0; d < 3; d++)
     out[d] = 0.5 * (2 * p1[d]! + (-p0[d]! + p2[d]!) * t + (2 * p0[d]! - 5 * p1[d]! + 4 * p2[d]! - p3[d]!) * t2 + (-p0[d]! + 3 * p1[d]! - 3 * p2[d]! + p3[d]!) * t3);
   return out;
-}
-
-/** Open Catmull-Rom through a short list of points (end points repeated), q in 0…1. */
-function routePoint(pts: readonly (readonly [number, number])[], q: number): [number, number] {
-  const n = pts.length - 1;
-  const s = clamp(q) * n;
-  const i = Math.min(n - 1, Math.floor(s)),
-    t = s - i;
-  const P = (k: number) => pts[Math.max(0, Math.min(n, k))]!;
-  const p0 = P(i - 1),
-    p1 = P(i),
-    p2 = P(i + 1),
-    p3 = P(i + 2);
-  const t2 = t * t,
-    t3 = t2 * t;
-  const o: [number, number] = [0, 0];
-  for (let d = 0; d < 2; d++)
-    o[d] = 0.5 * (2 * p1[d]! + (-p0[d]! + p2[d]!) * t + (2 * p0[d]! - 5 * p1[d]! + 4 * p2[d]! - p3[d]!) * t2 + (-p0[d]! + 3 * p1[d]! - 3 * p2[d]! + p3[d]!) * t3);
-  return o;
 }
 
 /** Where the card is on its own loop (0…1, unwarped) at time ms. */
@@ -225,7 +216,7 @@ export function focusWinner(mode: V4Mode, ms: number): string | null {
 }
 
 /** Everything a card's look derives from its point on its own path. */
-export function pathPose(mode: V4Mode, card: V54Card, ms: number): Omit<V54Frame, "opacity" | "resolved"> & { p: number } {
+export function pathPose(mode: V4Mode, card: V54Card, ms: number): Omit<V54Frame, "opacity"> & { p: number } {
   const m = card.motion[mode]!;
   const seed = seedOf(card.id);
   const p = loopPhase(m, ms);
@@ -259,15 +250,15 @@ export function pathPose(mode: V4Mode, card: V54Card, ms: number): Omit<V54Frame
 export type V54CardInput = {
   mode: V4Mode;
   card: V54Card;
-  /** index in emergence / clarity order */
+  /** index in emergence order (0 = nearest) */
   idx: number;
-  /** slot in its pathway column */
-  slot: number;
   ms: number;
   s: number;
   reduced: boolean;
   /** pointer parallax, −1…1 on each axis (0 when off) */
   pointer?: { x: number; y: number };
+  /** 0…1: hovered or focused (eased) */
+  hover?: number;
 };
 
 /**
@@ -276,30 +267,30 @@ export type V54CardInput = {
  * same frame.
  */
 export function cardFrame(i: V54CardInput): V54Frame {
-  const c = clarityProgress(i.s);
+  const e = exitProgress(i.s);
   const head = V54_HEAD[i.mode];
   // reduced motion: every card holds its pose from the reference keyframe
   const t = i.reduced ? V54_TIMING.keyframe : i.ms;
   const pose = pathPose(i.mode, i.card, t);
-  let f: V54Frame = { ...pose, opacity: depthOpacity(pose.z), resolved: 0 };
+  let f: V54Frame = { ...pose, opacity: depthOpacity(pose.z) };
 
   if (i.reduced) f.opacity *= win(i.ms, INTRO.photo[0], INTRO.photo[1]);
   else {
     // Scene A: the question emerges from behind the student's head and drifts out to its path
     const a0 = V54_TIMING.emerge + i.idx * V54_TIMING.emergeStagger;
-    const e = EOUT(win(i.ms, a0, a0 + V54_TIMING.emergeDur));
-    if (e < 1) {
+    const em = EOUT(win(i.ms, a0, a0 + V54_TIMING.emergeDur));
+    if (em < 1) {
       const fx = head.cx + (pose.x - head.cx) * 0.22,
         fy = head.cy + (pose.y - head.cy) * 0.22;
       f = {
         ...f,
-        x: lerp(fx, pose.x, e),
-        y: lerp(fy, pose.y, e),
-        z: lerp(-0.8, pose.z, e),
-        scale: f.scale * lerp(0.8, 1, e),
-        blur: Math.max(f.blur, (1 - e) * 2.5),
-        front: pose.front && e >= 0.8,
-        focus: f.focus * e,
+        x: lerp(fx, pose.x, em),
+        y: lerp(fy, pose.y, em),
+        z: lerp(-0.8, pose.z, em),
+        scale: f.scale * lerp(0.8, 1, em),
+        blur: Math.max(f.blur, (1 - em) * 2.5),
+        front: pose.front && em >= 0.8,
+        focus: f.focus * em,
         opacity: f.opacity * EIO(win(i.ms, a0, a0 + V54_TIMING.emergeDur * 0.5)),
       };
     }
@@ -311,67 +302,50 @@ export function cardFrame(i: V54CardInput): V54Frame {
     }
   }
 
-  if (c > 0) {
-    const col = V54_COLUMNS[i.mode][i.card.pathway as V54Pathway];
-    const target = { x: col.x, y: col.y + i.slot * col.gap };
-    if (i.reduced) {
-      // no travel: cross-fade from the keyframe pose to the column
-      f =
-        c < 0.5
-          ? { ...f, opacity: f.opacity * (1 - c * 2) }
-          : { x: target.x, y: target.y, w: col.w, h: col.h, rotZ: 0, rotY: 0, scale: 1, opacity: (c - 0.5) * 2, blur: 0, shadow: 0.55, highlight: 0, z: 1, front: true, focus: 0, resolved: 1 };
-    } else {
-      const q = EIO(clamp(c * 1.3 - (i.idx / V54_CARDS.length) * 0.3));
-      // the route never crosses his face: a card in front that must cross to the other side first dips
-      // below his chin; a card behind him slides across behind his head, then comes forward at the side
-      const sideX = i.mode === "d" ? (i.card.pathway === "career" ? head.face.x0 - 250 : head.face.x1 + 250) : i.card.pathway === "career" ? 84 : 306;
-      const chinY = head.face.y1 + (i.mode === "d" ? 78 : 56);
-      const crossing = Math.sign(f.x - head.cx) !== Math.sign(sideX - head.cx) || Math.abs(f.x - head.cx) < 160;
-      const pts: (readonly [number, number])[] = [[f.x, f.y]];
-      if (crossing && f.front && f.y < chinY) pts.push([f.x, chinY]);
-      pts.push([sideX, crossing && f.front ? Math.max(f.y, chinY) : f.y], [target.x, target.y]);
-      const [x, y] = routePoint(pts, q);
-      const outside = x < head.hair.x0 - f.w * 0.4 || x > head.hair.x1 + f.w * 0.4;
+  // hover / focus: the card comes up to full strength (crisp, a little nearer) — same place, no layout change
+  const h = clamp(i.hover ?? 0);
+  if (h > 0) {
+    f = {
+      ...f,
+      opacity: lerp(f.opacity, Math.max(f.opacity, 1), h),
+      blur: lerp(f.blur, 0, h),
+      scale: f.scale * (1 + V54_HOVER.scale * h),
+      shadow: Math.min(1, f.shadow + V54_HOVER.shadow * h),
+    };
+  }
+
+  // the hero hands over: each question eases a little away from the student and fades (the farthest first),
+  // transform and opacity only, while the N transition brings in the next scene
+  if (e > 0) {
+    if (i.reduced) f = { ...f, opacity: f.opacity * (1 - e) };
+    else {
+      const delay = (1 - i.idx / Math.max(1, V54_CARDS.length - 1)) * 0.2;
+      const q = EOUT(clamp((e - delay) / (1 - delay)));
+      const dx = f.x - head.cx,
+        dy = f.y - head.cy;
+      const len = Math.hypot(dx, dy) || 1;
+      const reach = V54_EXIT.drift[i.mode] * (0.65 + 0.35 * ((f.z + 1) / 2));
       f = {
-        x,
-        y,
-        w: lerp(f.w, col.w, q),
-        h: lerp(f.h, col.h, q),
-        rotZ: lerp(f.rotZ, 0, q),
-        rotY: lerp(f.rotY, 0, q),
-        scale: lerp(f.scale, 1, q),
-        opacity: lerp(f.opacity, 1, q),
-        blur: lerp(f.blur, 0, Math.min(1, q * 1.6)),
-        shadow: lerp(f.shadow, 0.55, q),
-        highlight: lerp(f.highlight, 0, q),
-        z: lerp(f.z, 1, q),
-        front: f.front || (q > 0.35 && outside) || q > 0.9,
-        focus: f.focus * (1 - Math.min(1, q * 3)),
-        resolved: clamp((q - 0.6) / 0.35),
+        ...f,
+        x: f.x + (dx / len) * reach * q,
+        y: f.y + (dy / len) * reach * q - V54_EXIT.lift[i.mode] * q,
+        scale: f.scale * (1 - 0.04 * q),
+        opacity: f.opacity * (1 - q),
+        focus: f.focus * (1 - q),
       };
     }
   }
   return f;
 }
 
-/** Column order: the questions read top-down in a sensible sequence. */
-const COLUMN_ORDER: Record<V54Pathway, readonly string[]> = {
-  career: ["good-career", "earn", "salary", "grow", "trust-ai", "right-path"],
-  abroad: ["study", "university", "abroad"],
-};
-
 /** Emergence order: the nearest questions first, then outwards. */
 const EMERGE_ORDER = ["right-path", "good-career", "university", "earn", "abroad", "study", "grow", "trust-ai", "salary"];
 
-/** Cards shown in a mode, in emergence order, with their pathway-column slots. */
-export function cardsFor(mode: V4Mode): { card: V54Card; idx: number; slot: number }[] {
+/** Cards shown in a mode, in emergence order. */
+export function cardsFor(mode: V4Mode): { card: V54Card; idx: number }[] {
   const shown = V54_CARDS.filter((c) => c.motion[mode] !== undefined && c.size[mode] !== undefined);
   const order = [...shown].sort((a, b) => EMERGE_ORDER.indexOf(a.id) - EMERGE_ORDER.indexOf(b.id));
-  return order.map((card, idx) => ({
-    card,
-    idx,
-    slot: COLUMN_ORDER[card.pathway].filter((id) => shown.some((c) => c.id === id)).indexOf(card.id),
-  }));
+  return order.map((card, idx) => ({ card, idx }));
 }
 
 /** The title size for a mode (CSS px at depth 0). */
@@ -391,8 +365,15 @@ export function startThoughtMotion(root: HTMLElement, options: { capture?: boole
   const els = new Map<string, HTMLElement>();
   root.querySelectorAll<HTMLElement>("[data-v54-card]").forEach((el) => els.set(el.dataset.v54Card!, el));
   const fades = Array.from(root.querySelectorAll<HTMLElement>("[data-v54-fade]"));
-  const labels = Array.from(root.querySelectorAll<HTMLElement>("[data-v54-label]"));
-  const veil = root.querySelector<HTMLElement>("[data-v54-veil]");
+  // V2.1 — hover / focus per card: a set of active cards, the eased value, and each card's own clock lag (a
+  // hovered card slows, and carries on from where it is when the pointer leaves — never a jump)
+  const active = new Set<string>();
+  const hov = new Map<string, number>();
+  const lag = new Map<string, number>();
+  const hidden = new Map<string, boolean>();
+  const touchRelease = new Map<string, number>();
+  /** true once the fully exited hero has been drawn (nothing to redraw until the story comes back) */
+  let parked = false;
   const scene = root.querySelector<HTMLElement>("[data-v54-scene]");
 
   const mql = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -421,7 +402,7 @@ export function startThoughtMotion(root: HTMLElement, options: { capture?: boole
     scrollerTop = 0,
     vh = 1;
 
-  // last written size per card: width/height are only touched when they change (clarity), never per orbit frame
+  // last written size per card: width/height are only touched when they change (mode switch), never per orbit frame
   const sizes = new Map<string, string>();
 
   function layout() {
@@ -453,13 +434,13 @@ export function startThoughtMotion(root: HTMLElement, options: { capture?: boole
   const scrollUnits = () => (flow ? 0 : Math.max(0, scrollYNow() - scrollerTop) / vh); // cached: no forced layout
 
   function draw() {
-    const c = clarityProgress(sS);
+    const e = exitProgress(sS);
     const pointer = ptrOn && !reduced ? { x: ptr.x, y: ptr.y } : undefined;
     let focused = "";
-    for (const { card, idx, slot } of list) {
+    for (const { card, idx } of list) {
       const el = els.get(card.id);
       if (!el) continue;
-      const f = cardFrame({ mode, card, idx, slot, ms, s: sS, reduced, pointer });
+      const f = cardFrame({ mode, card, idx, ms: ms - (lag.get(card.id) ?? 0), s: sS, reduced, pointer, hover: hov.get(card.id) ?? 0 });
       if (f.focus > 0.5) focused = card.id;
       const size = `${f.w.toFixed(1)}x${f.h.toFixed(1)}`;
       if (sizes.get(card.id) !== size) {
@@ -469,6 +450,12 @@ export function startThoughtMotion(root: HTMLElement, options: { capture?: boole
       }
       el.style.transform = `translate3d(${(f.x - f.w / 2).toFixed(1)}px,${(f.y - f.h / 2).toFixed(1)}px,0) perspective(1000px) rotateY(${f.rotY.toFixed(2)}deg) rotateZ(${f.rotZ.toFixed(2)}deg) scale(${f.scale.toFixed(4)})`;
       el.style.opacity = f.opacity.toFixed(3);
+      // a card too faint to see is not clickable and leaves the tab order ("" inherits the scene's own visibility)
+      const hide = f.opacity < V54_HIT_OPACITY;
+      if (hidden.get(card.id) !== hide) {
+        hidden.set(card.id, hide);
+        el.style.visibility = hide ? "hidden" : "";
+      }
       // depth-of-field: quantised so the blur only repaints when it visibly changes; 0 for every near card
       const b = Math.round(f.blur * 10) / 10;
       el.style.filter = b >= 0.1 ? `blur(${b}px)` : "";
@@ -476,30 +463,40 @@ export function startThoughtMotion(root: HTMLElement, options: { capture?: boole
       el.style.zIndex = String(f.front ? 20 + Math.round((f.z + 1) * 4) : 2 + Math.round((f.z + 1) * 3));
       el.style.setProperty("--v54-sh", f.shadow.toFixed(3));
       el.style.setProperty("--v54-hl", f.highlight.toFixed(3));
-      el.style.setProperty("--v54-resolved", f.resolved.toFixed(3));
       el.style.setProperty("--v54-focus", f.focus.toFixed(3));
-      el.dataset.resolved = f.resolved > 0.98 ? "true" : "false";
       el.dataset.focus = f.focus > 0.5 ? "true" : "false";
     }
     const settle = reduced ? win(ms, INTRO.photo[0], INTRO.photo[1]) : EOUT(win(ms, 3600, 5600));
-    for (const el of fades) el.style.opacity = (settle * (1 - c)).toFixed(3);
-    const lp = clamp((c - 0.4) / 0.45);
-    for (const l of labels) {
-      l.style.opacity = lp.toFixed(3);
-      l.style.transform = `translateY(${((1 - EOUT(lp)) * 12).toFixed(1)}px)`;
-    }
-    if (veil) veil.style.opacity = (c * (mode === "m" ? 0.8 : 0.35)).toFixed(3);
+    for (const el of fades) el.style.opacity = (settle * (1 - e)).toFixed(3);
     if (scene) {
       // the horizon fades in with the portrait, settles from a slightly closer view during the reveal, and
-      // rises a few px as the questions organise — transform and opacity only; static for reduced motion
+      // rises a few px as the hero hands over — transform and opacity only; static for reduced motion
       const zoom = reduced ? 1.03 : lerp(V54_SCENE.introScale, 1.03, EOUT(win(ms, 3000, 7600)));
-      const rise = reduced ? 0 : -V54_SCENE.scrollRise * c;
+      const rise = reduced ? 0 : -V54_SCENE.scrollRise * e;
       scene.style.opacity = settle.toFixed(3);
-      scene.style.transform = `translate3d(0,${rise.toFixed(1)}px,0) scale(${(zoom - 0.015 * c).toFixed(4)})`;
+      scene.style.transform = `translate3d(0,${rise.toFixed(1)}px,0) scale(${(zoom - 0.015 * e).toFixed(4)})`;
     }
     if (root.dataset.v54Focus !== focused) root.dataset.v54Focus = focused;
-    const st = stateFor(ms, sS, c, reduced);
+    const st = stateFor(ms, sS, e, reduced);
     if (root.dataset.v54State !== st) root.dataset.v54State = st;
+  }
+
+  /** eases each card's hover value and slows its clock while it is hovered or focused; true while still easing */
+  function stepHover(dt: number): boolean {
+    let easing = false;
+    for (const id of els.keys()) {
+      const to = active.has(id) ? 1 : 0;
+      const from = hov.get(id) ?? 0;
+      if (from === to) continue;
+      // native scroll (phones) runs no loop: the change is drawn at once
+      const k = flow ? 1 : Math.min(1, dt * V54_HOVER.easePerS);
+      let v = from + (to - from) * k;
+      if (Math.abs(v - to) < 0.01) v = to;
+      hov.set(id, v);
+      easing = true;
+    }
+    for (const [id, v] of hov) if (v > 0) lag.set(id, (lag.get(id) ?? 0) + dt * 1000 * V54_HOVER.slow * v);
+    return easing;
   }
 
   function tick(now: number) {
@@ -516,14 +513,22 @@ export function startThoughtMotion(root: HTMLElement, options: { capture?: boole
     ptr.x += (ptr.tx - ptr.x) * pk;
     ptr.y += (ptr.ty - ptr.y) * pk;
     if (Math.abs(sS - target) < 1e-4) sS = target;
+    // V2.1: past the hero's exit nothing of the hero shows — follow the story at once, draw the exited frame once,
+    // and then neither ease nor redraw while later scenes play (it used to redraw nine hidden cards per frame)
+    const away = sS >= V54_EXIT_SPAN[1] && target >= V54_EXIT_SPAN[1];
+    if (away) sS = target;
+    const easing = stepHover(dt) && !flow;
     if (!skip && (scrollUnits() > 4 / vh || introSkipRequested(root)) && ms < INTRO.fastForwardUntil) clockOffset += dt * 1000 * 3;
-    draw();
-    const heroVisible = sS < V54_CLARITY_SPAN[1] + TRANS;
+    if (!(away && parked)) draw();
+    parked = away;
+    // the loop runs while the hero's questions can be seen: they have fully faded at the end of the exit span
+    // (the rest of the N transition and every later scene need no card frames)
+    const heroVisible = sS < V54_EXIT_SPAN[1];
     if (flow) {
       raf = 0; // native scroll: one frame per layout, no running loop
       return;
     }
-    if (heroVisible || Math.abs(sS - target) > 1e-4) raf = requestFrame("render", tick);
+    if (heroVisible || easing || Math.abs(sS - target) > 1e-4) raf = requestFrame("render", tick);
   }
   function wake() {
     if (!raf && running && !frozen) {
@@ -540,8 +545,55 @@ export function startThoughtMotion(root: HTMLElement, options: { capture?: boole
     ptr.ty = clamp((e.clientY / window.innerHeight) * 2 - 1, -1, 1);
     wake();
   };
+  // V2.1 — pointer / focus on a card (no React state: a set, read by the frame loop)
+  const cardOf = (ev: Event) => (ev.currentTarget as HTMLElement).dataset.v54Card ?? "";
+  const on = (id: string) => {
+    if (!id) return;
+    active.add(id);
+    els.get(id)!.dataset.hover = "true";
+    wake();
+  };
+  const off = (id: string) => {
+    if (!id) return;
+    active.delete(id);
+    delete els.get(id)!.dataset.hover;
+    wake();
+  };
+  const onEnter = (ev: PointerEvent) => {
+    if (ev.pointerType !== "touch") on(cardOf(ev));
+  };
+  const onLeave = (ev: PointerEvent) => {
+    const id = cardOf(ev);
+    if (ev.pointerType !== "touch" && !els.get(id)?.contains(document.activeElement)) off(id);
+  };
+  // touch: the card holds still from the moment the finger lands until shortly after it lifts, so a tap lands
+  const onDown = (ev: PointerEvent) => {
+    if (ev.pointerType !== "touch") return;
+    const id = cardOf(ev);
+    window.clearTimeout(touchRelease.get(id));
+    on(id);
+  };
+  const onUp = (ev: PointerEvent) => {
+    if (ev.pointerType !== "touch") return;
+    const id = cardOf(ev);
+    touchRelease.set(id, window.setTimeout(() => off(id), 450));
+  };
+  const onFocusIn = (ev: FocusEvent) => on(cardOf(ev));
+  const onFocusOut = (ev: FocusEvent) => off(cardOf(ev));
+  const cardListeners: [string, EventListener][] = [
+    ["pointerenter", onEnter as EventListener],
+    ["pointerleave", onLeave as EventListener],
+    ["pointerdown", onDown as EventListener],
+    ["pointerup", onUp as EventListener],
+    ["pointercancel", onUp as EventListener],
+    ["focusin", onFocusIn as EventListener],
+    ["focusout", onFocusOut as EventListener],
+  ];
+  for (const el of els.values()) for (const [type, fn] of cardListeners) el.addEventListener(type, fn);
+
   const onResize = () => {
     layout();
+    parked = false;
     draw();
     wake();
   };
@@ -598,6 +650,11 @@ export function startThoughtMotion(root: HTMLElement, options: { capture?: boole
     window.removeEventListener("orientationchange", onResize);
     mql.removeEventListener("change", onMotion);
     document.removeEventListener("visibilitychange", onVisibility);
+    for (const el of els.values()) {
+      for (const [type, fn] of cardListeners) el.removeEventListener(type, fn);
+      delete el.dataset.hover;
+    }
+    for (const t of touchRelease.values()) window.clearTimeout(t);
     if (engineFrame) {
       w.__nw4Frame = engineFrame;
       delete w.__nw54Frame;

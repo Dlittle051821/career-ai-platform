@@ -102,12 +102,12 @@ describe("UX V2.0 — gesture detection hardening", () => {
 });
 
 describe("UX V2.0 — prompt, continuous transitions", () => {
-  it("intent-driven moves start moving at once: >= 3 % of the distance in the first 100 ms, over 10x the previous curve", () => {
+  // Homepage Motion V2.1 approved delta: lead 1 and ≈ 480 ms moves (V2.0: lead 0.5, 1150 ms — >= 3 % in 100 ms)
+  it("intent-driven moves start moving at once: >= 3 % of the distance in the first frame, > 20 % in the first 100 ms", () => {
     const plan = planChapter(0, 1);
-    const p = 100 / plan.durationMs;
-    expect(easeFromVelocity(p, V54_SCROLL.intentLead)).toBeGreaterThan(0.03);
-    expect(easeFromVelocity(p, V54_SCROLL.intentLead)).toBeGreaterThan(10 * easeInOutCubic(p));
-    expect(easeInOutCubic(p)).toBeLessThan(0.005); // the previous curve, for the record
+    expect(easeFromVelocity(16.7 / plan.durationMs, V54_SCROLL.intentLead)).toBeGreaterThan(0.03);
+    expect(easeFromVelocity(100 / plan.durationMs, V54_SCROLL.intentLead)).toBeGreaterThan(0.2);
+    expect(easeInOutCubic(100 / 1150)).toBeLessThan(0.005); // the V5.4 curve at the V5.4 duration, for the record
   });
   it("the curve is monotonic, starts at 0 and arrives at rest at 1", () => {
     let prev = 0;
@@ -121,9 +121,10 @@ describe("UX V2.0 — prompt, continuous transitions", () => {
     const d = easeFromVelocity(1, V54_SCROLL.intentLead) - easeFromVelocity(0.999, V54_SCROLL.intentLead);
     expect(d).toBeLessThan(0.0001);
   });
-  it("durations are unchanged", () => {
-    expect(V54_SCROLL.msPerUnit).toBeCloseTo(1150 / 0.95, 6);
-    expect([V54_SCROLL.minMs, V54_SCROLL.maxMs]).toEqual([650, 2000]);
+  // Homepage Motion V2.1 approved delta: one transition ≈ 480 ms (was 1150 ms), multi-chapter jumps capped at 1.1 s
+  it("durations: one transition ≈ 480 ms, never under 360 ms, a long jump at most 1.1 s", () => {
+    expect(V54_SCROLL.msPerUnit).toBeCloseTo(480 / 0.95, 6);
+    expect([V54_SCROLL.minMs, V54_SCROLL.maxMs]).toEqual([360, 1100]);
   });
 });
 
@@ -150,10 +151,12 @@ describe("UX V2.0 — one authority over the story position", () => {
     expect(backdrop).toMatch(/requestFrame\("render", tick\)/);
     expect(backdrop).not.toMatch(/requestAnimationFrame\(tick\)/);
   });
-  it("a reverse gesture turns the transition round from where it is; a same-direction one is still consumed", () => {
+  // V2.1 approved delta: a NEW same-direction gesture is remembered as one step (was: consumed)
+  it("a reverse gesture turns the transition round from where it is; a new same-direction one is remembered as one step", () => {
     const req = ch.slice(ch.indexOf("function request("), ch.indexOf("const enabled ="));
     expect(req).toMatch(/if \(moving && dir !== moveDir\) \{[\s\S]*goTo\(chapterToward\(units\(\), dir\), "smooth", undefined, true\)/);
-    expect(req).toMatch(/if \(moving && source === "wheel"\) return;/);
+    expect(req).toMatch(/if \(moving \|\| wait > 0\) \{\s*pending = dir;/);
+    expect(req).not.toMatch(/source/);
   });
   it("a deliberate action during the first-visit opening ends the hold instead of waiting; the engine and cards stop holding", () => {
     const req = ch.slice(ch.indexOf("function request("), ch.indexOf("const enabled ="));

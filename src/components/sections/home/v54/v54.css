@@ -110,8 +110,11 @@
 /* once the story leaves the hero, the continuation below the stage steps aside so it never sits over an incoming scene */
 .nw4.nw54 .v54-portrait-base{transition:opacity .3s}
 .nw4.nw54[data-v54-state="scroll-story"] .v54-portrait-base{opacity:0}
-.nw4.nw54 .v54-veil{position:absolute;inset:0 0 calc(-1 * var(--v54-band,0px)) 0;z-index:12;opacity:0;pointer-events:none;background:linear-gradient(180deg,rgba(251,250,251,.6),rgba(251,250,251,.92))}
 .nw4.nw54 .L0 .a:not(.v54-portrait){z-index:30}
+/* Homepage Motion V2.1 — hit testing. The portrait's box lets the pointer through; its silhouette (traced from the
+   portrait's alpha channel, rows every 2.8 %) takes it, so a question behind his head is only clickable where it shows */
+.nw4.nw54 .L0 .v54-portrait{pointer-events:none}
+.nw4.nw54 .v54-portrait-hit{position:absolute;inset:0;pointer-events:auto;clip-path:polygon(49.2% 8.3%,47.7% 11.1%,46.5% 13.9%,43.7% 16.6%,41.5% 19.4%,38.9% 22.1%,36.1% 25%,30.5% 27.8%,28.2% 30.5%,27.1% 33.3%,26.2% 36%,26.9% 38.8%,26.7% 41.7%,26.5% 44.4%,26.2% 47.2%,26.2% 50%,26% 52.7%,24.9% 55.5%,24.1% 58.3%,24.3% 61.1%,24.9% 63.9%,25.8% 66.6%,27.1% 69.4%,28.2% 72.1%,30.3% 75%,26.9% 77.8%,22.8% 80.5%,19.6% 83.3%,16.8% 86%,14.6% 88.8%,12.7% 91.7%,11.2% 94.4%,9.5% 97.2%,9.5% 100%,56.3% 100%,56.3% 97.2%,55.5% 94.4%,55.9% 91.7%,56.3% 88.8%,56.8% 86%,57.2% 83.3%,57.6% 80.5%,58.3% 77.8%,58.7% 75%,59.1% 72.1%,60.4% 69.4%,62.8% 66.6%,64.7% 63.9%,65.8% 61.1%,66.7% 58.3%,67.1% 55.5%,67.1% 52.7%,67.1% 50%,66.9% 47.2%,68.4% 44.4%,68.4% 41.7%,69.7% 38.8%,70.5% 36%,70.8% 33.3%,70.8% 30.5%,69.9% 27.8%,69% 25%,67.5% 22.1%,65.8% 19.4%,64.3% 16.6%,64.1% 13.9%,58.1% 11.1%,54.8% 8.3%)}
 
 /* ---------- V5.3 hero typography: Space Grotesk display (Option A) or Sora (Option B), Plus Jakarta Sans interface ---------- */
 .nw4.nw54[data-v54-type="b"]{--v54-display:var(--font-v54-sora),"Sora",var(--font-jakarta),system-ui,sans-serif}
@@ -198,34 +201,25 @@
   .nw4.nw54 .d .v54-card{background:linear-gradient(150deg,rgba(255,255,255,.82) 0%,rgba(248,253,254,.66) 52%,rgba(202,240,248,.5) 100%);
     -webkit-backdrop-filter:blur(12px) saturate(1.3);backdrop-filter:blur(12px) saturate(1.3)}
 }
-.nw4.nw54 .v54-card[data-resolved="true"]{border-color:rgba(0,180,216,.5)}
 .nw4.nw54 .v54-ic{transition:color .6s,background .6s,border-color .6s}
+/* V2.1 — every question is a link: the whole card (a stretched link above its content), a visible keyboard focus
+   inside the card's edge, and a hover highlight that changes only paint (the lift and slow-down are in motion.ts) */
+.nw4.nw54 .v54-card{transition:border-color .2s}
+.nw4.nw54 .v54-card-link{position:absolute;inset:0;z-index:2;border-radius:inherit;pointer-events:auto;-webkit-tap-highlight-color:transparent;-webkit-user-drag:none}
+.nw4.nw54 .v54-card-link:focus{outline:none}
+.nw4.nw54 .v54-card-link:focus-visible{outline:2px solid var(--nw-ocean);outline-offset:-4px}
+.nw4.nw54 .v54-card[data-hover="true"]{border-color:rgba(0,180,216,.62)}
+.nw4.nw54 .v54-card[data-hover="true"] .v54-ic{border-color:rgba(0,119,182,.32)}
 .nw4.nw54 .v54-ic{position:relative;flex:none;display:grid;place-items:center;width:calc(44px - 10px * var(--v54-resolved));height:calc(44px - 10px * var(--v54-resolved));border-radius:13px;
   color:var(--nw-ocean);background:linear-gradient(160deg,#F3FBFD,#CAF0F8);border:1px solid rgba(0,119,182,.14);box-shadow:inset 0 1px 0 #fff,0 6px 12px -8px rgba(0,119,182,.45);transition:background .4s,color .4s}
 .nw4.nw54 .v54-ic svg{width:21px;height:21px}
-.nw4.nw54 .v54-card[data-resolved="true"][data-pathway="career"] .v54-ic{background:linear-gradient(160deg,#1590D0,#0077B6);color:#fff;border-color:transparent}
-.nw4.nw54 .v54-card[data-resolved="true"][data-pathway="abroad"] .v54-ic{background:linear-gradient(160deg,#0A1680,#03045F);color:#fff;border-color:transparent}
 .nw4.nw54 .v54-tx{position:relative;display:flex;flex-direction:column;min-width:0}
 .nw4.nw54 .v54-tx b{display:block;font-weight:650;font-size:calc(var(--v54-fs,19.5px) - (var(--v54-fs,19.5px) - 14.5px) * var(--v54-resolved));line-height:1.2;letter-spacing:-.018em;color:#0B1033}
 .nw4.nw54 .v54-tx b>span{display:block;white-space:nowrap}
-.nw4.nw54 .v54-ans{display:flex;align-items:center;gap:6px;font-size:12px;line-height:15px;font-weight:600;color:var(--nw-ocean);opacity:var(--v54-resolved);max-height:calc(16px * var(--v54-resolved));overflow:hidden;white-space:nowrap;margin-top:calc(4px * var(--v54-resolved))}
-.nw4.nw54 .v54-ans::before{content:"";flex:none;width:5px;height:5px;border-radius:50%;background:var(--nw-cyan)}
 .nw4.nw54 .m .v54-card{border-radius:15px;gap:9px;padding:0 12px 0 9px}
 .nw4.nw54 .m .v54-ic{width:30px;height:30px;border-radius:9px}
 .nw4.nw54 .m .v54-ic svg{width:16px;height:16px}
-.nw4.nw54 .v54-ans-m,.nw4.nw54 .m .v54-ans-d{display:none}
-.nw4.nw54 .m .v54-ans-m{display:inline}
-.nw4.nw54 .m .v54-ans{font-size:10.5px;line-height:13px}
 
-.nw4.nw54 .v54-label{position:absolute;z-index:31;display:flex;align-items:center;gap:10px;opacity:0;pointer-events:none;
-  font-family:var(--v54-head);font-weight:600;font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;color:#03045F}
-.nw4.nw54 .v54-label i{display:block;width:7px;height:7px;border-radius:50%;background:var(--nw-brand-cyan)}
-.nw4.nw54 .d .v54-label-career{left:146px;top:322px}
-.nw4.nw54 .d .v54-label-abroad{left:994px;top:406px}
-.nw4.nw54 .m .v54-label{font-size:10.5px;letter-spacing:.06em;gap:6px}
-.nw4.nw54 .m .v54-label i{width:6px;height:6px}
-.nw4.nw54 .m .v54-label-career{left:14px;top:480px}
-.nw4.nw54 .m .v54-label-abroad{left:202px;top:512px}
 
 @media (prefers-reduced-motion: reduce){
   .nw4.nw54 .v54-badge-spin{animation:none}

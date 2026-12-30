@@ -2,7 +2,7 @@
  * NW-V5.4 — the single source of truth for the organic thought motion:
  * the student questions, their icons and pathways, each card's own
  * authored path through 3D space (ThoughtMotionConfig), the portrait
- * placement, the clarity columns, the timing and the hero copy.
+ * placement, each question's destination, the timing and the hero copy.
  *
  * Geometry is in STAGE px (the V4 stage: 1440 × 900 desktop, 390 × 844
  * mobile). Depth z runs from −1 (far behind the student) to 1 (nearest the
@@ -57,12 +57,17 @@ export type V54Card = {
   id: string;
   /** the question, as two balanced lines */
   lines: readonly [string, string];
-  /** what Nextwise offers for it — shown once the questions organise (truthful, no figures) */
+  /** what Nextwise offers for it (truthful, no figures) — part of the card link's accessible name */
   answer: string;
-  /** the same, short enough for a phone column */
-  answerShort: string;
   icon: V54Icon;
   pathway: V54Pathway;
+  /**
+   * Homepage Motion V2.1 — the existing page that answers the question (every card is a link). Only routes that
+   * exist; see the route-mapping table in the V2.1 report.
+   */
+  href: string;
+  /** the destination as a visitor would name it (the link's accessible name ends with it) */
+  destination: string;
   /** card size at depth 0, desktop and mobile (mobile absent → not shown on phones) */
   size: { d: readonly [w: number, h: number]; m?: readonly [w: number, h: number] };
   motion: { d: ThoughtMotionConfig; m?: ThoughtMotionConfig };
@@ -87,9 +92,10 @@ export const V54_CARDS: readonly V54Card[] = [
     id: "good-career",
     lines: ["Is this a", "good career?"],
     answer: "Careers matched to your profile",
-    answerShort: "Matched careers",
     icon: "check",
     pathway: "career",
+    href: "/tools/career-reality-check",
+    destination: "Career Reality Check",
     size: { d: [262, 96], m: [150, 52] },
     motion: {
       d: { ...DEPTH, waypoints: [[452, 716, 0.85], [334, 680, 0.7], [290, 626, 0.35], [380, 592, 0.25], [478, 666, 0.6]], duration: 26000, phaseOffset: 0.25, scaleRange: [1, 1.06], rotationRange: { yaw: [-16, -6], roll: [-7, -2] }, focusHold: { at: 0.02, hold: 0.12 } },
@@ -100,9 +106,10 @@ export const V54_CARDS: readonly V54Card[] = [
     id: "earn",
     lines: ["How much", "could I earn?"],
     answer: "Salary potential, per career",
-    answerShort: "Salary potential",
     icon: "coins",
     pathway: "career",
+    href: "/careers",
+    destination: "Career profiles",
     size: { d: [250, 92], m: [146, 50] },
     motion: {
       d: { ...DEPTH, waypoints: [[1066, 592, 0.55], [1136, 646, 0.75], [1058, 702, 0.85], [1020, 636, 0.4]], duration: 22000, phaseOffset: 0.65, scaleRange: [0.98, 1.04], rotationRange: { yaw: [8, 18], roll: [2, 7] }, focusHold: { at: 0.25, hold: 0.12 } },
@@ -113,9 +120,10 @@ export const V54_CARDS: readonly V54Card[] = [
     id: "salary",
     lines: ["What’s the", "average salary?"],
     answer: "Compare careers side by side",
-    answerShort: "Side by side",
     icon: "bars",
     pathway: "career",
+    href: "/compare",
+    destination: "Compare careers",
     size: { d: [258, 92] },
     motion: {
       d: { ...DEPTH, waypoints: [[1092, 484, -0.15], [972, 450, -0.55], [790, 428, -0.85], [640, 446, -0.7], [850, 500, -0.6], [1040, 520, -0.3]], duration: 33000, phaseOffset: 0.3, scaleRange: [0.94, 1], rotationRange: { yaw: [10, 22], roll: [3, 9] } },
@@ -125,9 +133,10 @@ export const V54_CARDS: readonly V54Card[] = [
     id: "trust-ai",
     lines: ["Should I trust", "AI advice?"],
     answer: "AI guidance with clear limits",
-    answerShort: "Clear limits",
     icon: "shield",
     pathway: "career",
+    href: "/trust",
+    destination: "Trust Center",
     size: { d: [256, 92] },
     motion: {
       d: { ...DEPTH, waypoints: [[566, 444, -0.55], [470, 470, -0.2], [392, 436, -0.05], [514, 412, -0.75]], duration: 31000, phaseOffset: 0.62, scaleRange: [0.94, 1], rotationRange: { yaw: [-20, -8], roll: [-9, -4] } },
@@ -137,9 +146,10 @@ export const V54_CARDS: readonly V54Card[] = [
     id: "grow",
     lines: ["Will this", "career grow?"],
     answer: "Career outlook summaries",
-    answerShort: "Career outlooks",
     icon: "trend",
     pathway: "career",
+    href: "/careers?tag=high_growth",
+    destination: "High-growth careers",
     size: { d: [236, 88] },
     motion: {
       d: { ...DEPTH, waypoints: [[900, 486, -0.9], [1110, 548, -0.45], [1238, 604, -0.08], [1214, 668, -0.2], [1020, 580, -0.75]], duration: 28000, phaseOffset: 0.15, scaleRange: [0.96, 1.02], rotationRange: { yaw: [14, 26], roll: [4, 10] } },
@@ -149,9 +159,10 @@ export const V54_CARDS: readonly V54Card[] = [
     id: "right-path",
     lines: ["Am I choosing", "the right path?"],
     answer: "A step-by-step plan, explained",
-    answerShort: "A clear plan",
     icon: "compass",
     pathway: "career",
+    href: "/career",
+    destination: "Career Intelligence",
     size: { d: [272, 98], m: [158, 54] },
     motion: {
       d: { ...DEPTH, zIndexBehaviour: "front", waypoints: [[666, 790, 0.95], [600, 760, 0.75], [640, 730, 0.6], [730, 770, 0.9]], duration: 23000, phaseOffset: 0.3, scaleRange: [1.02, 1.08], rotationRange: { yaw: [-6, 4], roll: [-3, 2] }, focusHold: { at: 0.0, hold: 0.12 } },
@@ -162,9 +173,10 @@ export const V54_CARDS: readonly V54Card[] = [
     id: "university",
     lines: ["Which university", "is right for me?"],
     answer: "Universities & programmes",
-    answerShort: "Universities",
     icon: "cap",
     pathway: "abroad",
+    href: "/universities",
+    destination: "Universities",
     size: { d: [270, 98], m: [156, 54] },
     motion: {
       d: { ...DEPTH, waypoints: [[906, 748, 0.9], [984, 728, 0.8], [1008, 774, 0.95], [934, 794, 1.0]], duration: 27000, phaseOffset: 0, scaleRange: [1.02, 1.08], rotationRange: { yaw: [4, 14], roll: [1, 5] }, focusHold: { at: 0.0, hold: 0.12 } },
@@ -175,9 +187,10 @@ export const V54_CARDS: readonly V54Card[] = [
     id: "study",
     lines: ["What should", "I study?"],
     answer: "Courses behind each career",
-    answerShort: "Course pathways",
     icon: "book",
     pathway: "abroad",
+    href: "/courses",
+    destination: "Courses",
     size: { d: [232, 88] },
     motion: {
       d: { ...DEPTH, waypoints: [[232, 452, 0.3], [182, 508, 0.1], [246, 552, 0.45], [318, 482, 0.55]], duration: 21000, phaseOffset: 0.45, scaleRange: [0.96, 1.02], rotationRange: { yaw: [-24, -14], roll: [-10, -5] }, focusHold: { at: 0.75, hold: 0.12 } },
@@ -187,9 +200,10 @@ export const V54_CARDS: readonly V54Card[] = [
     id: "abroad",
     lines: ["Should I", "study abroad?"],
     answer: "Six European destinations",
-    answerShort: "Six destinations",
     icon: "globe",
     pathway: "abroad",
+    href: "/study-europe",
+    destination: "Study in Europe",
     size: { d: [244, 92], m: [140, 50] },
     motion: {
       d: { ...DEPTH, waypoints: [[936, 474, -0.45], [1104, 476, 0.55], [1182, 436, 0.3], [1064, 410, -0.25]], duration: 25000, phaseOffset: 0.65, scaleRange: [0.98, 1.04], rotationRange: { yaw: [12, 22], roll: [3, 8] }, focusHold: { at: 0.25, hold: 0.12 } },
@@ -208,12 +222,6 @@ export const V54_HEAD: Record<V4Mode, { cx: number; cy: number; face: { x0: numb
 export const V54_PORTRAIT: Record<V4Mode, { x: number; y: number; w: number; h: number }> = {
   d: { x: ref(320), y: ref(370), w: ref(930), h: ref(587) },
   m: { x: -95, y: 448, w: 614, h: 387.5 },
-};
-
-/** Where the questions line up once they organise (clarity). */
-export const V54_COLUMNS: Record<V4Mode, Record<V54Pathway, { x: number; y: number; gap: number; w: number; h: number }>> = {
-  d: { career: { x: 296, y: 386, gap: 72, w: 300, h: 64 }, abroad: { x: 1144, y: 458, gap: 72, w: 300, h: 64 } },
-  m: { career: { x: 102, y: 530, gap: 64, w: 178, h: 56 }, abroad: { x: 290, y: 562, gap: 64, w: 178, h: 56 } },
 };
 
 /** Title size at depth 0, CSS px. */
@@ -258,7 +266,7 @@ export const V54_SCENE = {
   /** opacity of the scene IMAGE only (the hero itself is never made translucent). The rendered scene is very
    *  pale (mean luminance ≈ 0.88), so 30 % shifts the page by only a few % — measured, see the V5.3 report. */
   opacity: 0.3,
-  /** subtle parallax: px the scene rises and the scale it settles to as the questions organise */
+  /** subtle parallax: px the scene rises as the hero hands over to the next scene */
   scrollRise: 14,
   /** the scene eases from this scale to 1.03 while the hero reveals, then holds still */
   introScale: 1.06,
@@ -276,7 +284,6 @@ export const V54_COPY = {
   /** the official brand tagline, unchanged wording, once, as a quiet sign-off */
   signature: "Know What’s Next.",
   badge: "EXPLORE · GROW · DECIDE · STUDY · ",
-  columns: { career: "Career Intelligence", abroad: "Study Abroad" },
 } as const;
 
 /** Typography options for review (?type=b shows B). A is the recommendation. */
