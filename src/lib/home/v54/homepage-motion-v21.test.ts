@@ -83,6 +83,14 @@ describe("Homepage Motion V2.1 — every thought cloud opens the page that answe
     expect(m).toMatch(/for \(const \[type, fn\] of cardListeners\) el\.removeEventListener\(type, fn\);/);
     expect(read("src/components/sections/home/v54/ThoughtCard.tsx")).not.toMatch(/useState|useEffect|onMouse|onPointer/);
   });
+
+  it("a hovered / focused card rises to the top of its own depth group — never above the portrait if it is behind him", () => {
+    const m = code(read("src/lib/home/v54/motion.ts"));
+    expect(m).toMatch(/el\.style\.zIndex = String\(f\.front \? \(lifted \? 29 : 20 \+ Math\.round\(\(f\.z \+ 1\) \* 4\)\) : lifted \? 9 : 2 \+ Math\.round\(\(f\.z \+ 1\) \* 3\)\);/);
+    // behind-group max (2 + 6 = 8) < lifted 9 < portrait 10 < front group (20…28) < lifted 29 < headline text 30
+    const css = read("src/components/sections/home/v54/v54.css");
+    expect(css).toMatch(/\.L0 \.a:not\(\.v54-portrait\)\{z-index:30\}/);
+  });
 });
 
 describe("Homepage Motion V2.1 — transitions", () => {

@@ -461,8 +461,11 @@ export function startThoughtMotion(root: HTMLElement, options: { capture?: boole
       // depth-of-field: quantised so the blur only repaints when it visibly changes; 0 for every near card
       const b = Math.round(f.blur * 10) / 10;
       el.style.filter = b >= 0.1 ? `blur(${b}px)` : "";
-      // occlusion: cards behind the student sit under the portrait (z 10), the rest above it; depth orders each group
-      el.style.zIndex = String(f.front ? 20 + Math.round((f.z + 1) * 4) : 2 + Math.round((f.z + 1) * 3));
+      // occlusion: cards behind the student sit under the portrait (z 10), the rest above it; depth orders each group.
+      // A hovered / focused card rises to the top of its own group (still behind him if it was), so a neighbour
+      // drifting across it cannot take the pointer while it is being clicked.
+      const lifted = (hov.get(card.id) ?? 0) > 0.5;
+      el.style.zIndex = String(f.front ? (lifted ? 29 : 20 + Math.round((f.z + 1) * 4)) : lifted ? 9 : 2 + Math.round((f.z + 1) * 3));
       el.style.setProperty("--v54-sh", f.shadow.toFixed(3));
       el.style.setProperty("--v54-hl", f.highlight.toFixed(3));
       el.style.setProperty("--v54-focus", f.focus.toFixed(3));
